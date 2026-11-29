@@ -60,3 +60,30 @@ Master admin manages users and role→page access at `/desk/admin`.
 Design reference lives in `inspiration/` (HTML artifact + screenshots).
 
 The former Express backend under `app/backend` is retired; see `app/backend/RETIRED.md`.
+
+## Production (journalismmatters.boruah.com)
+
+On the server (repo checked out, CNAME already pointed here):
+
+```bash
+# One-time
+sudo mkdir -p /var/www/journalismmatters.boruah.com
+cp .env.example .env   # set APP_URL, PORT=3014, JWT_SECRET, desk passwords, LLM keys
+# edit .env:
+#   APP_URL=https://journalismmatters.boruah.com
+#   PORT=3014
+#   ENV=production
+
+sudo a2enmod rewrite proxy proxy_http headers ssl
+sudo cp journalismmatters.boruah.com.conf /etc/apache2/sites-available/
+sudo a2ensite journalismmatters.boruah.com.conf
+sudo apache2ctl configtest && sudo systemctl reload apache2
+sudo certbot --apache -d journalismmatters.boruah.com
+
+# Deploy / update
+./deploy.sh
+```
+
+- **SPA:** `/var/www/journalismmatters.boruah.com`
+- **API:** pm2 `journalismmatters-api` → `127.0.0.1:3014` (`/api`, `/uploads`)
+- **Apache:** `journalismmatters.boruah.com.conf`
