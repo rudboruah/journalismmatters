@@ -1,0 +1,309 @@
+/* cyrillic-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("af544779-6a63-4442-b566-2d2f83d2ccb0") format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+/* cyrillic */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("8657b9b2-9267-4eee-ad68-59707fb64424") format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* greek-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("5e44029b-994f-4a99-8c79-48f98aa984b3") format('woff2');
+  unicode-range: U+1F00-1FFF;
+}
+/* greek */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("4f2d6282-2b8b-4f07-a804-90aa966b3239") format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("7bcbb228-a1e5-435d-8b8c-9b24871bbab6") format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("5df1a57a-5e62-4078-b6a7-64106ea93347") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("f54b5f2c-98e7-4054-bc5c-61d72d41914b") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* cyrillic-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("af544779-6a63-4442-b566-2d2f83d2ccb0") format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+/* cyrillic */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("8657b9b2-9267-4eee-ad68-59707fb64424") format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* greek-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("5e44029b-994f-4a99-8c79-48f98aa984b3") format('woff2');
+  unicode-range: U+1F00-1FFF;
+}
+/* greek */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("4f2d6282-2b8b-4f07-a804-90aa966b3239") format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("7bcbb228-a1e5-435d-8b8c-9b24871bbab6") format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("5df1a57a-5e62-4078-b6a7-64106ea93347") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("f54b5f2c-98e7-4054-bc5c-61d72d41914b") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* cyrillic-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("af544779-6a63-4442-b566-2d2f83d2ccb0") format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+/* cyrillic */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("8657b9b2-9267-4eee-ad68-59707fb64424") format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* greek-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("5e44029b-994f-4a99-8c79-48f98aa984b3") format('woff2');
+  unicode-range: U+1F00-1FFF;
+}
+/* greek */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("4f2d6282-2b8b-4f07-a804-90aa966b3239") format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("7bcbb228-a1e5-435d-8b8c-9b24871bbab6") format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("5df1a57a-5e62-4078-b6a7-64106ea93347") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("f54b5f2c-98e7-4054-bc5c-61d72d41914b") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/newsreader/v26/cY9AfjOCX1hbuyalUrK439HyjIJFJpeBZQ.woff2) format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/newsreader/v26/cY9AfjOCX1hbuyalUrK439DyjIJFJpeBZQ.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("5d90a411-2674-43f5-b8c6-ce93b733b628") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/newsreader/v26/cY9AfjOCX1hbuyalUrK439HyjIJFJpeBZQ.woff2) format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/newsreader/v26/cY9AfjOCX1hbuyalUrK439DyjIJFJpeBZQ.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("5d90a411-2674-43f5-b8c6-ce93b733b628") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+body{margin:0}
+a{color:#1A1A1A}a:hover{color:#9A3412}
+Journalism Matters
+Impact Stories
+Themes
+Map
+Video
+Why It Matters
+Sustaining Journalism
+About
+Submit a story
+Home
+ / 
+Impact Stories
+ / 
+Environment
+Environment · United States · 2021
+Poisoned: how a local newspaper exposed the lead factory regulators had stopped watching
+The Tampa Bay Times revealed that Florida’s only lead smelter had exposed its workers to dangerous levels of lead and polluted the surrounding community, while federal safety inspectors had not set foot inside for five years. Its reporting led to federal fines, new safety measures and a Pulitzer Prize.
+Reporting by Corey G. Johnson, Rebecca Woolington and Eli Murray, in collaboration with FRONTLINE (PBS) through its Local Journalism Initiative
+[Lead image: to be supplied by the Tampa Bay Times]
+{{f.label}}
+{{f.value}}
+Read the original reporting →
+The federal fines: FRONTLINE →
+Bearing witness
+The story began with a different investigation. Reporters looking into lead in the water at local schools were handed a state health report showing that Hillsborough County had more adults diagnosed with lead poisoning than any other county in Florida. The trail led to Gopher Resource, a factory in Tampa that recovers lead from old car batteries and melts it into new blocks of metal, the last lead smelter operating in the state.
+Over 18 months, the three reporters examined thousands of pages of company and regulatory records, the plant’s own air-lead monitoring data, workers’ compensation filings, 911 calls and incident reports. All three trained and qualified as certified lead inspectors so they could understand what they were seeing. They found that the factory, whose workforce was largely made up of minority and immigrant workers, had exposed employees to high levels of lead: from 2014 to 2018 alone, more than 450 blood tests of workers showed elevated lead levels. Lead from the plant was also polluting the surrounding neighbourhood.
+Meanwhile, the federal Occupational Safety and Health Administration (OSHA), whose Tampa office was about five miles away, had not inspected the factory in five years.
+[Gopher Resource’s response to the findings: to be added.]
+What changed
+Regulators went back in.
+ Prompted by the series, OSHA opened an investigation in April 2021. Federal and county regulators examined the smelter and confirmed the newspaper’s findings.
+Federal penalties.
+ In September 2021 OSHA cited Gopher Resource for a willful violation, finding it had knowingly exposed workers to high levels of airborne lead, with fines of more than $319,000. A contractor working at the plant was also cited.
+Safer conditions.
+ The reporting forced safety measures to better protect workers and nearby residents.
+Political pressure.
+ Congresswoman Kathy Castor called for action and an investigation into the company.
+A national lesson.
+ The Times followed up with recommendations for fixing gaps in federal oversight of lead exposure, which OSHA acknowledged was outdated.
+The series won the 2022 Pulitzer Prize for Investigative Reporting and a George Polk Award for Local Reporting.
+Why it mattered
+The workers most at risk had little power to make themselves heard, and the agency responsible for protecting them was not looking. A local newspaper was the only institution that did. Its reporting turned private suffering, recorded in blood tests and incident reports, into public evidence that regulators could no longer ignore.
+It also shows what this journalism costs. The Times devoted more than $500,000 to its lead poisoning investigations over about two years, with support from FRONTLINE’s Local Journalism Initiative. Few local newsrooms can still afford that kind of commitment.
+“[Quote from a worker or one of the reporters, to be supplied by the newsroom.]”
+[Name, role]
+The newsroom today
+The Tampa Bay Times is owned by the Poynter Institute, a nonprofit school for journalism, an ownership model designed to protect its independence. “Poisoned” was its 14th Pulitzer Prize. [Current funding and newsroom details: to be confirmed with the Times.]
+Read the Tampa Bay Times →
+More impact stories
+All stories →
+Defending democracy
+A secret meeting near Potsdam, and the millions who took to the streets
+CORRECTIV · Germany · 2024
+Impact:
+ More than three million people joined pro-democracy protests, and a senior AfD aide who attended was ousted.
+Read the story →
+Environment
+A mountain of illegal waste in a Wigan village, and the reporting that forced action
+Manchester Evening News · United Kingdom · 2025–26
+Impact:
+ Site closure orders, five arrests and a government-funded clean-up of around 25,000 tonnes of waste.
+Read the story →
+Journalism Matters
+Journalism Matters Limited · Registered in England and Wales

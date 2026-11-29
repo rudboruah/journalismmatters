@@ -1,0 +1,308 @@
+/* cyrillic-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("228769ed-ae46-46ae-a6de-2bf3885290fd") format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+/* cyrillic */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("70592793-10a1-4d77-a5d8-6c7b444a5ddc") format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* greek-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("e82702da-87d6-45eb-8cd5-80ad6fb74481") format('woff2');
+  unicode-range: U+1F00-1FFF;
+}
+/* greek */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("7484e368-51b4-40ec-95d5-0d87d16a05c8") format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("0decdd97-c303-4b8f-ad1e-b9c470ef795c") format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("bbf55267-ae7c-4f32-a45e-bc2bff38bea4") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("4c8ff8b8-64dd-4b3e-9693-ab1e19c1d247") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* cyrillic-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("228769ed-ae46-46ae-a6de-2bf3885290fd") format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+/* cyrillic */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("70592793-10a1-4d77-a5d8-6c7b444a5ddc") format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* greek-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("e82702da-87d6-45eb-8cd5-80ad6fb74481") format('woff2');
+  unicode-range: U+1F00-1FFF;
+}
+/* greek */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("7484e368-51b4-40ec-95d5-0d87d16a05c8") format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("0decdd97-c303-4b8f-ad1e-b9c470ef795c") format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("bbf55267-ae7c-4f32-a45e-bc2bff38bea4") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("4c8ff8b8-64dd-4b3e-9693-ab1e19c1d247") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* cyrillic-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("228769ed-ae46-46ae-a6de-2bf3885290fd") format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+/* cyrillic */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("70592793-10a1-4d77-a5d8-6c7b444a5ddc") format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* greek-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("e82702da-87d6-45eb-8cd5-80ad6fb74481") format('woff2');
+  unicode-range: U+1F00-1FFF;
+}
+/* greek */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("7484e368-51b4-40ec-95d5-0d87d16a05c8") format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("0decdd97-c303-4b8f-ad1e-b9c470ef795c") format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("bbf55267-ae7c-4f32-a45e-bc2bff38bea4") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("4c8ff8b8-64dd-4b3e-9693-ab1e19c1d247") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/newsreader/v26/cY9AfjOCX1hbuyalUrK439HyjIJFJpeBZQ.woff2) format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/newsreader/v26/cY9AfjOCX1hbuyalUrK439DyjIJFJpeBZQ.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("0d4ed1f2-2cd1-4a5c-be45-9b8980d5625c") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/newsreader/v26/cY9AfjOCX1hbuyalUrK439HyjIJFJpeBZQ.woff2) format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(https://fonts.gstatic.com/s/newsreader/v26/cY9AfjOCX1hbuyalUrK439DyjIJFJpeBZQ.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("0d4ed1f2-2cd1-4a5c-be45-9b8980d5625c") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+body{margin:0}
+a{color:#1A1A1A}a:hover{color:#9A3412}
+Journalism Matters
+Impact Stories
+Themes
+Map
+Video
+Why It Matters
+Sustaining Journalism
+About
+Submit a story
+Home
+ / 
+Impact Stories
+ / 
+Defending democracy
+Defending democracy · Germany · 2024
+A secret meeting near Potsdam, and the millions who took to the streets
+Nonprofit newsroom CORRECTIV went undercover to document a private gathering where AfD politicians, far-right activists and wealthy backers discussed plans for the forced deportation of millions of people living in Germany, including German citizens. Its report prompted some of the largest pro-democracy protests in the country’s recent history.
+Reporting by Marcus Bensmann, Justus von Daniels, Anette Dowideit, Jean Peters and Gabriela Keller
+Illustration: Mohamed Anwar – CORRECTIV
+{{f.label}}
+{{f.value}}
+Read the original reporting →
+Impact analysis: Reuters Institute →
+Bearing witness
+In October 2023 CORRECTIV received copies of invitation letters to a private meeting, sent by post to keep it secret and asking guests for donations towards a “masterplan”. The meeting took place on 25 November 2023 at a hotel outside Potsdam. Its central topic was “re-migration”: a plan, presented by Austrian Identitarian activist Martin Sellner, to remove asylum seekers, foreign residents and so-called “non-assimilated” citizens from Germany.
+A CORRECTIV reporter checked into the hotel under a false name and filmed inside. Hidden cameras recorded arrivals, and photographers worked from a rented raft on the lake. The newsroom collaborated with Greenpeace Germany’s investigative team, and corroborated what was said with sources inside the AfD. Over six weeks the team grew to eleven people, working on encrypted channels, reviewing hours of footage and taking the story through legal checks before publishing on 10 January 2024.
+The AfD rejects the description of itself as extremist and says it is a democratic party committed to the constitution.
+What changed
+Mass civic mobilisation.
+ More than three million people joined protests against far-right extremism in hundreds of towns and cities across Germany in the following weeks.
+Political response.
+ Chancellor Olaf Scholz responded publicly the morning after publication, and many politicians called for examining whether the AfD could be banned.
+Accountability.
+ Roland Hartwig, personal aide to AfD leader Alice Weidel and a meeting attendee, was ousted five days after the story ran.
+A national conversation.
+ ARD’s Tagesschau covered the story for 13 consecutive days, and international outlets including The New York Times and The Guardian followed it.
+Local journalism joined in.
+ Through the CORRECTIV.Lokal network, regional newsrooms traced local attendees; the Stader Tageblatt identified another AfD politician who confirmed he had attended.
+Within ten weeks the AfD fell by around five points in national polls, though analysts caution this cannot be attributed to the story alone. Impact as reported by the Reuters Institute, April 2024.
+Why it mattered
+The meeting was designed never to be seen. By putting it on the record, a small nonprofit newsroom turned a private plan into a public question about the constitution and equal citizenship, and millions of people answered it. The story was later published in eleven languages, including sign language and easy language, and staged as theatrical readings across Germany.
+As CORRECTIV co-founder Daniel Drepper has noted, impact like this is hard to measure: no law has yet changed, but the reporting reshaped political debate and motivated people to engage and to fund journalism.
+“The reaction to our work shows what journalism can actually achieve.”
+Gabriela Keller, investigative reporter, CORRECTIV, speaking to the Reuters Institute
+The newsroom today
+Founded in 2014 as Germany’s first donation-funded investigative newsroom, CORRECTIV relies roughly equally on reader donations and foundation or institutional grants, and publishes every donation over €1,000. In the three months after the story, its regular donors rose from about 9,200 to nearly 16,000. The reporters involved also faced threats and legal challenges, which the newsroom had successfully defended as of spring 2024.
+Support CORRECTIV →
+More impact stories
+All stories →
+Environment
+A mountain of illegal waste in a Wigan village, and the reporting that forced action
+Manchester Evening News · United Kingdom · 2025–26
+Impact:
+ Site closure orders, five arrests and a government-funded clean-up of around 25,000 tonnes of waste.
+Read the story →
+Environment
+Poisoned: how a local newspaper exposed the lead factory regulators had stopped watching
+Tampa Bay Times · United States · 2021
+Impact:
+ Federal fines of more than $319,000, safer conditions for workers and a Pulitzer Prize.
+Read the story →
+Journalism Matters
+Journalism Matters Limited · Registered in England and Wales

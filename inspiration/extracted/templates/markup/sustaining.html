@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>Journalism Matters — Sustaining Journalism</title>
+
+</head>
+<body>
+<x-dc>
+
+<div style="font-family: Inter, system-ui, sans-serif; color: #1A1A1A; background: #FFFFFF; min-height: 100%">
+<header style="border-bottom: 1px solid #E5E5E5">
+<div style="max-width: 1240px; margin: 0 auto; padding: 20px 32px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<a href="Main.dc.html" style="font-family: Newsreader, Georgia, serif; font-size: 26px; font-weight: 600; text-decoration: none; letter-spacing: -0.01em">Journalism Matters</a>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; align-items: center; gap: 28px; font-size: 15px; font-weight: 500">
+<a href="Stories.dc.html" style="text-decoration: none">Impact Stories</a>
+<a href="Stories.dc.html" style="text-decoration: none">Themes</a>
+<a href="#" style="text-decoration: none">Map</a>
+<a href="Video.dc.html" style="text-decoration: none">Video</a>
+<a href="Why.dc.html" style="text-decoration: none">Why It Matters</a>
+<a href="Sustain.dc.html" style="text-decoration: none">Sustaining Journalism</a>
+<a href="About.dc.html" style="text-decoration: none">About</a>
+<a href="#" style="text-decoration: none; background: {{accent}}; color: #FFFFFF; padding: 12px 18px; border-radius: 4px">Submit a story</a>
+</nav>
+</div>
+</header>
+<section style="max-width: 1240px; margin: 0 auto; padding: 88px 32px 40px; display: flex; flex-direction: column; gap: 24px">
+<p style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: {{accent}}">Sustaining journalism</p>
+<h1 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 400; font-size: 60px; line-height: 1.05; letter-spacing: -0.02em; max-width: 960px">How independent journalism is being funded around the world</h1>
+<p style="margin: 0; font-size: 21px; line-height: 1.55; color: #404040; max-width: 760px">There is no single answer to the crisis in journalism’s business model. Governments, philanthropists, technology platforms, readers and owners are all trying new approaches. Here are some of the most significant, with links to learn more.</p>
+<p style="margin: 0; font-size: 15px; line-height: 1.55; color: #595959; max-width: 760px">Journalism Matters shares these examples for information and to encourage debate. Inclusion does not imply endorsement or partnership, and we do not design, operate or broker funding schemes. Details as of November 2026.</p>
+</section>
+<section>
+<div style="max-width: 1240px; margin: 0 auto; padding: 72px 32px">
+<h2 style="margin: 0 0 10px; font-family: Newsreader, Georgia, serif; font-weight: 600; font-size: 34px">Public funding and policy</h2>
+<p style="margin: 0 0 32px; font-size: 18px; line-height: 1.6; color: #404040; max-width: 720px">Governments supporting news while protecting its independence, through arm’s-length subsidies and dedicated public bodies.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 32px">
+<sc-for list="{{publicModels}}" as="m" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 10px; border-top: 2px solid #1A1A1A; padding-top: 16px">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: {{accent}}">{{m.where}}</span>
+<h3 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 600; font-size: 22px; line-height: 1.25">{{m.name}}</h3>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; color: #404040">{{m.text}}</p>
+<a href="{{m.url}}" style="font-weight: 500; font-size: 15px">{{m.linkText}} →</a>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+<section style="background: #F5F4F1">
+<div style="max-width: 1240px; margin: 0 auto; padding: 72px 32px">
+<h2 style="margin: 0 0 10px; font-family: Newsreader, Georgia, serif; font-weight: 600; font-size: 34px">Payments from technology platforms</h2>
+<p style="margin: 0 0 32px; font-size: 18px; line-height: 1.6; color: #404040; max-width: 720px">Laws requiring the largest digital platforms to compensate the news organisations whose journalism they benefit from.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 32px">
+<sc-for list="{{platformModels}}" as="m" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 10px; border-top: 2px solid #1A1A1A; padding-top: 16px">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: {{accent}}">{{m.where}}</span>
+<h3 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 600; font-size: 22px; line-height: 1.25">{{m.name}}</h3>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; color: #404040">{{m.text}}</p>
+<a href="{{m.url}}" style="font-weight: 500; font-size: 15px">{{m.linkText}} →</a>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+<section>
+<div style="max-width: 1240px; margin: 0 auto; padding: 72px 32px">
+<h2 style="margin: 0 0 10px; font-family: Newsreader, Georgia, serif; font-weight: 600; font-size: 34px">Philanthropy and pooled funds</h2>
+<p style="margin: 0 0 32px; font-size: 18px; line-height: 1.6; color: #404040; max-width: 720px">Foundations and governments pooling resources to fund independent journalism, often at local level or in difficult environments.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 32px">
+<sc-for list="{{philanthropyModels}}" as="m" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 10px; border-top: 2px solid #1A1A1A; padding-top: 16px">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: {{accent}}">{{m.where}}</span>
+<h3 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 600; font-size: 22px; line-height: 1.25">{{m.name}}</h3>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; color: #404040">{{m.text}}</p>
+<a href="{{m.url}}" style="font-weight: 500; font-size: 15px">{{m.linkText}} →</a>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+<section style="background: #F5F4F1">
+<div style="max-width: 1240px; margin: 0 auto; padding: 72px 32px">
+<h2 style="margin: 0 0 10px; font-family: Newsreader, Georgia, serif; font-weight: 600; font-size: 34px">Reader revenue and membership</h2>
+<p style="margin: 0 0 32px; font-size: 18px; line-height: 1.6; color: #404040; max-width: 720px">Newsrooms funded directly by the people who read them, through donations, memberships and cooperatives.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 32px">
+<sc-for list="{{readerModels}}" as="m" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 10px; border-top: 2px solid #1A1A1A; padding-top: 16px">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: {{accent}}">{{m.where}}</span>
+<h3 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 600; font-size: 22px; line-height: 1.25">{{m.name}}</h3>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; color: #404040">{{m.text}}</p>
+<a href="{{m.url}}" style="font-weight: 500; font-size: 15px">{{m.linkText}} →</a>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+<section>
+<div style="max-width: 1240px; margin: 0 auto; padding: 72px 32px">
+<h2 style="margin: 0 0 10px; font-family: Newsreader, Georgia, serif; font-weight: 600; font-size: 34px">Investment and business support</h2>
+<p style="margin: 0 0 32px; font-size: 18px; line-height: 1.6; color: #404040; max-width: 720px">Loans, equity and practical help that build independent media into sustainable businesses, often where press freedom is under pressure.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 32px">
+<sc-for list="{{investModels}}" as="m" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 10px; border-top: 2px solid #1A1A1A; padding-top: 16px">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: {{accent}}">{{m.where}}</span>
+<h3 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 600; font-size: 22px; line-height: 1.25">{{m.name}}</h3>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; color: #404040">{{m.text}}</p>
+<a href="{{m.url}}" style="font-weight: 500; font-size: 15px">{{m.linkText}} →</a>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+<section style="background: #F5F4F1">
+<div style="max-width: 1240px; margin: 0 auto; padding: 72px 32px">
+<h2 style="margin: 0 0 10px; font-family: Newsreader, Georgia, serif; font-weight: 600; font-size: 34px">Trust and nonprofit ownership</h2>
+<p style="margin: 0 0 32px; font-size: 18px; line-height: 1.6; color: #404040; max-width: 720px">Ownership structures designed to protect a news organisation’s independence for the long term.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 32px">
+<sc-for list="{{ownershipModels}}" as="m" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 10px; border-top: 2px solid #1A1A1A; padding-top: 16px">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: {{accent}}">{{m.where}}</span>
+<h3 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 600; font-size: 22px; line-height: 1.25">{{m.name}}</h3>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; color: #404040">{{m.text}}</p>
+<a href="{{m.url}}" style="font-weight: 500; font-size: 15px">{{m.linkText}} →</a>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+<section style="border-top: 1px solid #E5E5E5">
+<div style="max-width: 1240px; margin: 0 auto; padding: 72px 32px 88px; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 40px; align-items: end">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 600; font-size: 34px">Know a model that works?</h2>
+<p style="margin: 0; font-size: 18px; line-height: 1.6; color: #404040">We are building this guide with publishers, funders and policymakers, with a particular focus on local and regional journalism. Tell us about an approach we should include.</p>
+</div>
+<div><a href="#" style="display: inline-block; text-decoration: none; background: {{accent}}; color: #FFFFFF; padding: 14px 22px; border-radius: 4px; font-weight: 500">Suggest a funding model</a></div>
+</div>
+</section>
+<footer style="background: #1A1A1A; color: #D4D4D4">
+<div style="max-width: 1240px; margin: 0 auto; padding: 40px 32px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; font-size: 15px">
+<span style="font-family: Newsreader, Georgia, serif; font-size: 20px; font-weight: 600; color: #FFFFFF">Journalism Matters</span>
+<span>Journalism Matters Limited · Registered in England and Wales</span>
+</div>
+</footer>
+</div>
+</x-dc>
+
+
+
+</body></html>

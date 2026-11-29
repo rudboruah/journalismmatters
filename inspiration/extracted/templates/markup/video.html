@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>Journalism Matters — Video</title>
+
+</head>
+<body>
+<x-dc>
+
+<div style="font-family: Inter, system-ui, sans-serif; color: #1A1A1A; background: #FFFFFF; min-height: 100%">
+<header style="border-bottom: 1px solid #E5E5E5">
+<div style="max-width: 1240px; margin: 0 auto; padding: 20px 32px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<a href="Main.dc.html" style="font-family: Newsreader, Georgia, serif; font-size: 26px; font-weight: 600; text-decoration: none; letter-spacing: -0.01em">Journalism Matters</a>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; align-items: center; gap: 28px; font-size: 15px; font-weight: 500">
+<a href="Stories.dc.html" style="text-decoration: none">Impact Stories</a>
+<a href="Stories.dc.html" style="text-decoration: none">Themes</a>
+<a href="#" style="text-decoration: none">Map</a>
+<a href="Video.dc.html" style="text-decoration: none">Video</a>
+<a href="Why.dc.html" style="text-decoration: none">Why It Matters</a>
+<a href="Sustain.dc.html" style="text-decoration: none">Sustaining Journalism</a>
+<a href="About.dc.html" style="text-decoration: none">About</a>
+<a href="#" style="text-decoration: none; background: {{accent}}; color: #FFFFFF; padding: 12px 18px; border-radius: 4px">Submit a story</a>
+</nav>
+</div>
+</header>
+<section style="max-width: 1240px; margin: 0 auto; padding: 88px 32px 48px; display: flex; flex-direction: column; gap: 24px">
+<p style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: {{accent}}">Video</p>
+<h1 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 400; font-size: 60px; line-height: 1.05; letter-spacing: -0.02em; max-width: 960px">See the journalism, and the difference it made</h1>
+<p style="margin: 0; font-size: 21px; line-height: 1.55; color: #404040; max-width: 760px">Short films from newsrooms around the world: the reporters who bore witness, and the people and communities their work changed.</p>
+</section>
+
+<section style="max-width: 1240px; margin: 0 auto; padding: 0 32px 64px">
+<div style="display: flex; flex-wrap: wrap; gap: 40px; align-items: center">
+<div role="img" aria-label="Featured video placeholder" style="position: relative; aspect-ratio: 16 / 9; background: #1A1A1A; display: flex; align-items: center; justify-content: center; flex: 2 1 560px; min-width: 0">
+<span style="width: 84px; height: 84px; border-radius: 50%; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><span style="width: 0; height: 0; border-top: 16px solid transparent; border-bottom: 16px solid transparent; border-left: 26px solid #1A1A1A; margin-left: 6px"></span></span>
+<span style="position: absolute; left: 20px; bottom: 16px; color: #D4D4D4; font-size: 14px">[Featured film · embedded from Vimeo · captions on]</span>
+</div>
+<div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 14px">
+<p style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: {{accent}}">Featured · Defending democracy · Germany</p>
+<h2 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 600; font-size: 30px; line-height: 1.2">[Inside the CORRECTIV investigation: video subject to permission]</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.6; color: #404040">[Short description of the film, its source and running time.]</p>
+<a href="Story.dc.html" style="font-weight: 500">Read the impact story →</a>
+</div>
+</div>
+</section>
+
+<section style="max-width: 1240px; margin: 0 auto; padding: 0 32px 32px">
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<sc-for list="{{filters}}" as="t" hint-placeholder-count="8">
+<a href="#" style="text-decoration: none; border: 1px solid #C7C7C7; border-radius: 999px; padding: 10px 18px; font-size: 15px; font-weight: 500">{{t.name}}</a>
+</sc-for>
+</div>
+</section>
+
+<section style="max-width: 1240px; margin: 0 auto; padding: 16px 32px 88px">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 40px 32px">
+<sc-for list="{{videos}}" as="v" hint-placeholder-count="6">
+<a href="#" style="text-decoration: none; display: flex; flex-direction: column; gap: 12px">
+<span style="position: relative; aspect-ratio: 16 / 9; background: #EDEBE7; display: flex; align-items: center; justify-content: center">
+<span style="width: 52px; height: 52px; border-radius: 50%; background: #1A1A1A; display: flex; align-items: center; justify-content: center"><span style="width: 0; height: 0; border-top: 10px solid transparent; border-bottom: 10px solid transparent; border-left: 16px solid #FFFFFF; margin-left: 4px"></span></span>
+<span style="position: absolute; right: 10px; bottom: 10px; background: #1A1A1A; color: #FFFFFF; font-size: 12px; padding: 3px 7px">{{v.length}}</span>
+</span>
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: {{accent}}">{{v.theme}}</span>
+<span style="font-family: Newsreader, Georgia, serif; font-weight: 600; font-size: 22px; line-height: 1.25">{{v.title}}</span>
+<span style="font-size: 15px; color: #404040">{{v.meta}}</span>
+</a>
+</sc-for>
+</div>
+</section>
+
+<section style="background: #F5F4F1">
+<div style="max-width: 1240px; margin: 0 auto; padding: 72px 32px; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 40px; align-items: end">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 600; font-size: 34px">Newsrooms: share your footage</h2>
+<p style="margin: 0; font-size: 18px; line-height: 1.6; color: #404040">If your reporting changed something, we would like to help tell that story on film. All videos are used with the newsroom’s permission and fully credited.</p>
+</div>
+<div><a href="#" style="display: inline-block; text-decoration: none; background: {{accent}}; color: #FFFFFF; padding: 14px 22px; border-radius: 4px; font-weight: 500">Get in touch</a></div>
+</div>
+</section>
+<footer style="background: #1A1A1A; color: #D4D4D4">
+<div style="max-width: 1240px; margin: 0 auto; padding: 40px 32px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; font-size: 15px">
+<span style="font-family: Newsreader, Georgia, serif; font-size: 20px; font-weight: 600; color: #FFFFFF">Journalism Matters</span>
+<span>Journalism Matters Limited · Registered in England and Wales</span>
+</div>
+</footer>
+</div>
+</x-dc>
+
+
+
+</body></html>

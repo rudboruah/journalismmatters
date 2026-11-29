@@ -1,0 +1,18 @@
+node_modules/
+build/
+dist/
+app/frontend/dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+database/store/*
+!database/store/.gitkeep
+
+# Backend SQLite store (legacy Express + FastAPI)
+app/backend/data/*
+!app/backend/data/.gitkeep
+app/api/data/*
+!app/api/data/.gitkeep
+app/api/venv/

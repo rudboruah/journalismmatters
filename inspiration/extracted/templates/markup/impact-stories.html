@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>Journalism Matters — Impact Stories</title>
+
+</head>
+<body>
+<x-dc>
+
+<div style="font-family: Inter, system-ui, sans-serif; color: #1A1A1A; background: #FFFFFF; min-height: 100%">
+<header style="border-bottom: 1px solid #E5E5E5">
+<div style="max-width: 1240px; margin: 0 auto; padding: 20px 32px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<a href="Main.dc.html" style="font-family: Newsreader, Georgia, serif; font-size: 26px; font-weight: 600; text-decoration: none; letter-spacing: -0.01em">Journalism Matters</a>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; align-items: center; gap: 28px; font-size: 15px; font-weight: 500">
+<a href="Stories.dc.html" style="text-decoration: none">Impact Stories</a>
+<a href="Stories.dc.html" style="text-decoration: none">Themes</a>
+<a href="#" style="text-decoration: none">Map</a>
+<a href="Video.dc.html" style="text-decoration: none">Video</a>
+<a href="Why.dc.html" style="text-decoration: none">Why It Matters</a>
+<a href="Sustain.dc.html" style="text-decoration: none">Sustaining Journalism</a>
+<a href="About.dc.html" style="text-decoration: none">About</a>
+<a href="#" style="text-decoration: none; background: {{accent}}; color: #FFFFFF; padding: 12px 18px; border-radius: 4px">Submit a story</a>
+</nav>
+</div>
+</header>
+<section style="max-width: 1240px; margin: 0 auto; padding: 88px 32px 40px; display: flex; flex-direction: column; gap: 24px">
+<p style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: {{accent}}">Impact stories</p>
+<h1 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 400; font-size: 60px; line-height: 1.05; letter-spacing: -0.02em; max-width: 960px">Journalism that bore witness, and what changed</h1>
+<p style="margin: 0; font-size: 21px; line-height: 1.55; color: #404040; max-width: 760px">Search and browse documented cases of independent public interest journalism making a difference, by theme, country, type of newsroom and type of impact.</p>
+</section>
+
+<section style="max-width: 1240px; margin: 0 auto; padding: 0 32px 32px; display: flex; flex-direction: column; gap: 24px">
+<form role="search" style="display: flex; flex-direction: column; gap: 8px">
+<label for="story-search" style="font-size: 15px; font-weight: 600">Search impact stories</label>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<input id="story-search" type="search" placeholder="e.g. pollution, elections, local council, Germany" style="flex: 1 1 320px; min-height: 52px; padding: 0 16px; border: 1px solid #8C8C8C; border-radius: 4px; font: inherit; font-size: 17px">
+<button type="button" style="min-height: 52px; padding: 0 26px; background: #1A1A1A; color: #FFFFFF; border: 0; border-radius: 4px; font: inherit; font-weight: 500">Search</button>
+</div>
+</form>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<a href="Stories.dc.html" style="text-decoration: none; border: 1px solid #1A1A1A; background: #1A1A1A; color: #FFFFFF; border-radius: 999px; padding: 10px 18px; font-size: 15px; font-weight: 500">All</a>
+<a href="Stories.dc.html" style="text-decoration: none; border: 1px solid #C7C7C7; background: transparent; color: #1A1A1A; border-radius: 999px; padding: 10px 18px; font-size: 15px; font-weight: 500">Defending democracy</a>
+<a href="Stories.dc.html" style="text-decoration: none; border: 1px solid #C7C7C7; background: transparent; color: #1A1A1A; border-radius: 999px; padding: 10px 18px; font-size: 15px; font-weight: 500">Accountability</a>
+<a href="Stories.dc.html" style="text-decoration: none; border: 1px solid #C7C7C7; background: transparent; color: #1A1A1A; border-radius: 999px; padding: 10px 18px; font-size: 15px; font-weight: 500">Local democracy</a>
+<a href="Stories.dc.html" style="text-decoration: none; border: 1px solid #C7C7C7; background: transparent; color: #1A1A1A; border-radius: 999px; padding: 10px 18px; font-size: 15px; font-weight: 500">Public health</a>
+<a href="Stories.dc.html" style="text-decoration: none; border: 1px solid #C7C7C7; background: transparent; color: #1A1A1A; border-radius: 999px; padding: 10px 18px; font-size: 15px; font-weight: 500">Environment</a>
+<a href="Stories.dc.html" style="text-decoration: none; border: 1px solid #C7C7C7; background: transparent; color: #1A1A1A; border-radius: 999px; padding: 10px 18px; font-size: 15px; font-weight: 500">Corruption</a>
+<a href="Stories.dc.html" style="text-decoration: none; border: 1px solid #C7C7C7; background: transparent; color: #1A1A1A; border-radius: 999px; padding: 10px 18px; font-size: 15px; font-weight: 500">Human rights</a>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px; flex: 1 1 200px">
+<label for="f-region" style="font-size: 14px; font-weight: 600">Region</label>
+<sc-raw-select id="f-region" style="min-height: 48px; padding: 0 12px; border: 1px solid #8C8C8C; border-radius: 4px; font: inherit; font-size: 16px; background: #FFFFFF">
+<option>All regions</option>
+<option>Europe</option>
+<option>North America</option>
+<option>Africa</option>
+<option>Asia-Pacific</option>
+<option>Latin America</option>
+<option>Middle East</option>
+</sc-raw-select>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; flex: 1 1 200px">
+<label for="f-outlet" style="font-size: 14px; font-weight: 600">Type of newsroom</label>
+<sc-raw-select id="f-outlet" style="min-height: 48px; padding: 0 12px; border: 1px solid #8C8C8C; border-radius: 4px; font: inherit; font-size: 16px; background: #FFFFFF">
+<option>All newsrooms</option>
+<option>Local</option>
+<option>Regional</option>
+<option>National</option>
+<option>Nonprofit</option>
+</sc-raw-select>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; flex: 1 1 200px">
+<label for="f-impact" style="font-size: 14px; font-weight: 600">Type of impact</label>
+<sc-raw-select id="f-impact" style="min-height: 48px; padding: 0 12px; border: 1px solid #8C8C8C; border-radius: 4px; font: inherit; font-size: 16px; background: #FFFFFF">
+<option>All impact types</option>
+<option>Policy or law change</option>
+<option>Official investigation</option>
+<option>Resignation or accountability</option>
+<option>Civic mobilisation</option>
+<option>Clean-up or remedy</option>
+</sc-raw-select>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; flex: 1 1 200px">
+<label for="f-sort" style="font-size: 14px; font-weight: 600">Sort by</label>
+<sc-raw-select id="f-sort" style="min-height: 48px; padding: 0 12px; border: 1px solid #8C8C8C; border-radius: 4px; font: inherit; font-size: 16px; background: #FFFFFF">
+<option>Most recent</option>
+<option>Oldest</option>
+<option>Country (A–Z)</option>
+</sc-raw-select>
+</div>
+</div>
+</section>
+
+<section style="max-width: 1240px; margin: 0 auto; padding: 16px 32px 88px; border-top: 1px solid #E5E5E5">
+<p style="margin: 24px 0 28px; font-size: 15px; color: #595959">Showing 3 stories</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 48px 32px">
+<a href="Story.dc.html" style="text-decoration: none; display: flex; flex-direction: column; gap: 12px">
+<img src="./assets/impact-stories/0fe3b6b7-8581-4bf8-abff-7ad1435e8aff.jpg" alt="" style="display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #1A1A1A">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: {{accent}}">Defending democracy</span>
+<span style="font-family: Newsreader, Georgia, serif; font-weight: 600; font-size: 24px; line-height: 1.2">A secret meeting near Potsdam, and the millions who took to the streets</span>
+<span style="font-size: 15px; line-height: 1.5; color: #404040">CORRECTIV · Germany · 2024</span>
+<span style="font-size: 15px; line-height: 1.5; color: #404040"><strong style="color: #1A1A1A">Impact:</strong> More than three million people joined pro-democracy protests, and a senior AfD aide who attended was ousted.</span>
+</a>
+<a href="StoryWigan.dc.html" style="text-decoration: none; display: flex; flex-direction: column; gap: 12px">
+<span style="aspect-ratio: 16 / 9; background: #EDEBE7; display: flex; align-items: center; justify-content: center; color: #595959; font-size: 14px">[Lead image]</span>
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: {{accent}}">Environment</span>
+<span style="font-family: Newsreader, Georgia, serif; font-weight: 600; font-size: 24px; line-height: 1.2">A mountain of illegal waste in a Wigan village, and the reporting that forced action</span>
+<span style="font-size: 15px; line-height: 1.5; color: #404040">Manchester Evening News · United Kingdom · 2025–26</span>
+<span style="font-size: 15px; line-height: 1.5; color: #404040"><strong style="color: #1A1A1A">Impact:</strong> Site closure orders, five arrests and a government-funded clean-up of around 25,000 tonnes of waste.</span>
+</a>
+<a href="StoryTampa.dc.html" style="text-decoration: none; display: flex; flex-direction: column; gap: 12px">
+<span style="aspect-ratio: 16 / 9; background: #EDEBE7; display: flex; align-items: center; justify-content: center; color: #595959; font-size: 14px">[Lead image]</span>
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: {{accent}}">Environment</span>
+<span style="font-family: Newsreader, Georgia, serif; font-weight: 600; font-size: 24px; line-height: 1.2">Poisoned: how a local newspaper exposed the lead factory regulators had stopped watching</span>
+<span style="font-size: 15px; line-height: 1.5; color: #404040">Tampa Bay Times · United States · 2021</span>
+<span style="font-size: 15px; line-height: 1.5; color: #404040"><strong style="color: #1A1A1A">Impact:</strong> Federal fines of more than $319,000, safer conditions for workers and a Pulitzer Prize.</span>
+</a>
+</div>
+</section>
+
+<section style="background: #F5F4F1">
+<div style="max-width: 1240px; margin: 0 auto; padding: 72px 32px; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 40px; align-items: end">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 600; font-size: 34px">Know a story that made a difference?</h2>
+<p style="margin: 0; font-size: 18px; line-height: 1.6; color: #404040">Newsrooms, journalists and readers can nominate reporting that led to real change.</p>
+</div>
+<div><a href="#" style="display: inline-block; text-decoration: none; background: {{accent}}; color: #FFFFFF; padding: 14px 22px; border-radius: 4px; font-weight: 500">Submit a story</a></div>
+</div>
+</section>
+<footer style="background: #1A1A1A; color: #D4D4D4">
+<div style="max-width: 1240px; margin: 0 auto; padding: 40px 32px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; font-size: 15px">
+<span style="font-family: Newsreader, Georgia, serif; font-size: 20px; font-weight: 600; color: #FFFFFF">Journalism Matters</span>
+<span>Journalism Matters Limited · Registered in England and Wales</span>
+</div>
+</footer>
+</div>
+</x-dc>
+
+
+
+</body></html>

@@ -1,0 +1,536 @@
+from __future__ import annotations
+
+import json
+import re
+import threading
+from typing import Annotated, Any, Literal
+
+from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
+
+from app.core.constants import (
+    CASE_TYPES,
+    EDITORIAL_SEAL_ROLES,
+    RELATIONSHIPS,
+    SUBMISSION_STATUSES,
+    VERIFICATION_CHECKS,
+)
+from app.core.deps import require_auth, require_page, require_roles
+from app.core.errors import HttpError
+from app.db.database import get_db, row_to_dict, rows_to_dicts
+from app.services.research import enqueue_research
+from app.services.submission_analysis import analyze_submission
+
+router = APIRouter(tags=["submissions"])
+
+CaseType = Literal["impact", "bearing_witness", "both", "unclear"]
+
+
+def escape_like(s: str) -> str:
+    return re.sub(r"[\\%_]", lambda m: f"\\{m.group(0)}", s)
+
+
+def parse_json_field(value, fallback):
+    if value is None:
+        return fallback
+    if not isinstance(value, str):
+        return value
+    try:
+        return json.loads(value)
+    except Exception:
+        return fallback
+
+
+def shape_submission(row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        **row,
+        "evidence_urls": parse_json_field(row.get("evidence_urls"), []),
+        "ai_analysis": parse_json_field(row.get("ai_analysis"), None),
+        "verification_checklist": parse_json_field(row.get("verification_checklist"), {}),
+        "assigned_to_name": row.get("assigned_to_name"),
+        "sealed_by_name": row.get("sealed_by_name"),
+        "research_status": row.get("research_status") or "idle",
+        "research_stage": row.get("research_stage") or "idle",
+    }
+
+
+SUBMISSION_SELECT = """
+  SELECT s.*, u.name AS assigned_to_name, sealer.name AS sealed_by_name,
+         (SELECT COUNT(*) FROM submission_notes n WHERE n.submission_id = s.id) AS notes_count
+  FROM submissions s
+  LEFT JOIN users u ON u.id = s.assigned_to
+  LEFT JOIN users sealer ON sealer.id = s.sealed_by
+"""
+
+
+@router.get("/submissions/meta")
+def submissions_meta():
+    return {
+        "case_types": [
+            {
+                "key": "impact",
+                "label": "Impact",
+                "description": "Reporting led to a concrete civic outcome (policy, accountability, mobilisation, remedy).",
+            },
+            {
+                "key": "bearing_witness",
+                "label": "Bearing witness",
+                "description": "The journalism put something important on the record, even if outcomes are still unfolding.",
+            },
+            {
+                "key": "both",
+                "label": "Both",
+                "description": "Clear documentation and a documented civic outcome.",
+            },
+            {
+                "key": "unclear",
+                "label": "Not sure yet",
+                "description": "You are not sure yet — editors and AI will help classify.",
+            },
+        ],
+        "relationships": [
+            {"key": k, "label": {
+                "reporter": "Reporter / author",
+                "editor": "Editor",
+                "outlet_staff": "Other newsroom staff",
+                "reader": "Reader / member of the public",
+                "subject_or_source": "Source or person featured",
+                "other": "Other",
+            }[k]}
+            for k in RELATIONSHIPS
+        ],
+        "verification_checks": VERIFICATION_CHECKS,
+        "editorial_seal_roles": list(EDITORIAL_SEAL_ROLES),
+        "framework": {
+            "name": "Impact Documentation Protocol",
+            "version": "v1",
+            "summary": "Separate what the journalism documented (bearing witness) from what changed afterward (impact), then verify with independent evidence and careful causality.",
+        },
+    }
+
+
+class CreateSubmission(BaseModel):
+    submitter_name: str = Field(min_length=1, max_length=200)
+    submitter_email: EmailStr
+    submitter_role: str = ""
+    relationship_to_story: str = ""
+    submitter_linkedin: str = ""
+    submitter_twitter: str = ""
+    outlet: str = Field(min_length=1, max_length=200)
+    country: str = Field(min_length=1, max_length=100)
+    story_title: str = Field(min_length=1, max_length=300)
+    story_url: str = Field(min_length=1, max_length=2000)
+    theme: str = ""
+    published_label: str = ""
+    author_name: str = ""
+    author_linkedin: str = ""
+    author_twitter: str = ""
+    claimed_case_type: CaseType = "unclear"
+    witness_summary: str = ""
+    impact_summary: str = ""
+    evidence_urls: list[str] = Field(default_factory=list, max_length=10)
+    notes: str = ""
+
+    @model_validator(mode="after")
+    def _validate_claims(self):
+        if not self.witness_summary and not self.impact_summary:
+            raise ValueError("Describe what was documented, what changed, or both")
+        if self.claimed_case_type in ("impact", "both") and not self.impact_summary:
+            raise ValueError("Impact cases need a clear statement of what changed")
+        if self.claimed_case_type in ("bearing_witness", "both") and not self.witness_summary:
+            raise ValueError("Bearing-witness cases need a clear statement of what was documented")
+        return self
+
+
+@router.post("/submissions", status_code=201)
+def create_submission(body: CreateSubmission):
+    data = body.model_dump()
+    with get_db() as conn:
+        cur = conn.execute(
+            """
+            INSERT INTO submissions (
+              submitter_name, submitter_email, submitter_role, relationship_to_story,
+              submitter_linkedin, submitter_twitter,
+              outlet, country, story_title, story_url, theme, published_label,
+              author_name, author_linkedin, author_twitter,
+              claimed_case_type, witness_summary, impact_summary, evidence_urls, notes,
+              ai_status, research_status, research_stage
+            ) VALUES (
+              ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'pending', 'queued', 'queued'
+            )
+            """,
+            (
+                data["submitter_name"],
+                str(data["submitter_email"]),
+                data["submitter_role"],
+                data["relationship_to_story"],
+                data["submitter_linkedin"],
+                data["submitter_twitter"],
+                data["outlet"],
+                data["country"],
+                data["story_title"],
+                data["story_url"],
+                data["theme"],
+                data["published_label"],
+                data["author_name"],
+                data["author_linkedin"],
+                data["author_twitter"],
+                data["claimed_case_type"],
+                data["witness_summary"],
+                data["impact_summary"],
+                json.dumps(data["evidence_urls"]),
+                data["notes"],
+            ),
+        )
+        sid = int(cur.lastrowid)
+
+    # Quick first-pass AI on form fields; research pipeline re-briefs with artifacts (Stage 4).
+    threading.Thread(target=analyze_submission, args=(sid,), daemon=True).start()
+    enqueue_research(sid)
+    return {
+        "ok": True,
+        "id": sid,
+        "ai_status": "pending",
+        "research_status": "queued",
+        "research_stage": "queued",
+    }
+
+
+def _load_submission(sid: int) -> dict[str, Any]:
+    with get_db() as conn:
+        row = row_to_dict(conn.execute(f"{SUBMISSION_SELECT} WHERE s.id = ?", (sid,)).fetchone())
+        if not row:
+            raise HttpError(404, "Submission not found")
+        notes = rows_to_dicts(
+            conn.execute(
+                """
+                SELECT n.id, n.submission_id, n.user_id, u.name AS user_name, n.body, n.created_at
+                FROM submission_notes n JOIN users u ON u.id = n.user_id
+                WHERE n.submission_id = ? ORDER BY n.created_at ASC, n.id ASC
+                """,
+                (sid,),
+            ).fetchall()
+        )
+        artifacts = rows_to_dicts(
+            conn.execute(
+                """
+                SELECT id, submission_id, job_id, kind, url, title, excerpt, source_label,
+                       published_label, meta_json, status, created_at
+                FROM research_artifacts
+                WHERE submission_id = ?
+                ORDER BY id ASC
+                """,
+                (sid,),
+            ).fetchall()
+        )
+        for a in artifacts:
+            a["meta"] = parse_json_field(a.pop("meta_json", "{}"), {})
+        jobs = rows_to_dicts(
+            conn.execute(
+                """
+                SELECT id, submission_id, stage, status, error, started_at, finished_at, created_at
+                FROM research_jobs
+                WHERE submission_id = ?
+                ORDER BY id ASC
+                """,
+                (sid,),
+            ).fetchall()
+        )
+    return {
+        "submission": shape_submission(row),
+        "notes": notes,
+        "research_artifacts": artifacts,
+        "research_jobs": jobs,
+        "verification_checks": VERIFICATION_CHECKS,
+        "case_types": list(CASE_TYPES),
+        "editorial_seal_roles": list(EDITORIAL_SEAL_ROLES),
+    }
+
+
+desk = [Depends(require_auth), Depends(require_page("submissions"))]
+
+
+@router.get("/desk/submissions", dependencies=desk)
+def desk_list(
+    user: Annotated[dict, Depends(require_auth)],
+    status: str | None = None,
+    q: str | None = None,
+    assigned_to: str | None = None,
+    theme: str | None = None,
+    case_type: CaseType | None = None,
+    sort: str | None = Query(default=None, pattern="^(newest|oldest)$"),
+    page: int = Query(default=1, ge=1),
+    limit: int = Query(default=50, ge=1, le=200),
+):
+    where: list[str] = []
+    params: list[Any] = []
+    if status and not status.lower() == "all":
+        statuses = [s.strip() for s in status.split(",")]
+        for s in statuses:
+            if s not in SUBMISSION_STATUSES:
+                raise HttpError(400, "Validation failed", {"status": f'Unknown status "{s}"'})
+        where.append(f"s.status IN ({','.join('?' for _ in statuses)})")
+        params.extend(statuses)
+    if assigned_to == "unassigned":
+        where.append("s.assigned_to IS NULL")
+    elif assigned_to == "me":
+        where.append("s.assigned_to = ?")
+        params.append(user["id"])
+    elif assigned_to:
+        where.append("s.assigned_to = ?")
+        params.append(int(assigned_to))
+    if theme:
+        where.append("s.theme = ?")
+        params.append(theme)
+    if case_type:
+        where.append(
+            "(COALESCE(s.editor_case_type, s.claimed_case_type, json_extract(s.ai_analysis, '$.case_type')) = ?)"
+        )
+        params.append(case_type)
+    if q:
+        like = f"%{escape_like(q)}%"
+        where.append(
+            "(s.story_title LIKE ? ESCAPE '\\' OR s.outlet LIKE ? ESCAPE '\\' OR s.country LIKE ? ESCAPE '\\' OR s.author_name LIKE ? ESCAPE '\\')"
+        )
+        params.extend([like, like, like, like])
+
+    where_sql = f"WHERE {' AND '.join(where)}" if where else ""
+    order = "ASC" if sort == "oldest" else "DESC"
+    with get_db() as conn:
+        total = conn.execute(f"SELECT COUNT(*) AS c FROM submissions s {where_sql}", params).fetchone()["c"]
+        rows = rows_to_dicts(
+            conn.execute(
+                f"{SUBMISSION_SELECT} {where_sql} ORDER BY s.created_at {order}, s.id {order} LIMIT ? OFFSET ?",
+                [*params, limit, (page - 1) * limit],
+            ).fetchall()
+        )
+    return {
+        "total": total,
+        "page": page,
+        "limit": limit,
+        "submissions": [shape_submission(r) for r in rows],
+    }
+
+
+@router.get("/desk/users")
+def desk_users(_: Annotated[dict, Depends(require_auth)]):
+    with get_db() as conn:
+        users = rows_to_dicts(
+            conn.execute(
+                """
+                SELECT id, name, email, role FROM users
+                WHERE role IN ('admin','editor') AND active = 1
+                ORDER BY name
+                """
+            ).fetchall()
+        )
+    return {"users": users}
+
+
+@router.get("/desk/submissions/{submission_id}", dependencies=desk)
+def desk_get(submission_id: int):
+    return _load_submission(submission_id)
+
+
+class PatchSubmission(BaseModel):
+    model_config = {"extra": "forbid"}
+    status: str | None = None
+    assigned_to: int | None = None
+    editor_case_type: CaseType | None = None
+    verification_checklist: dict[str, bool] | None = None
+
+
+@router.patch("/desk/submissions/{submission_id}", dependencies=desk)
+def desk_patch(
+    submission_id: int,
+    body: PatchSubmission,
+    user: Annotated[dict, Depends(require_roles("admin", "editor"))],
+):
+    patch = body.model_dump(exclude_unset=True)
+    if not patch:
+        raise HttpError(400, "No changes provided")
+    with get_db() as conn:
+        existing = row_to_dict(
+            conn.execute(
+                "SELECT status, editor_case_type, verification_checklist FROM submissions WHERE id = ?",
+                (submission_id,),
+            ).fetchone()
+        )
+        if not existing:
+            raise HttpError(404, "Submission not found")
+        if "assigned_to" in patch and patch["assigned_to"]:
+            ok = conn.execute(
+                "SELECT id FROM users WHERE id = ? AND role IN ('admin','editor') AND active = 1",
+                (patch["assigned_to"],),
+            ).fetchone()
+            if not ok:
+                raise HttpError(
+                    400,
+                    "Validation failed",
+                    {"assigned_to": "Assignee must be an active admin or editor"},
+                )
+
+        sets = []
+        values: list[Any] = []
+        if "status" in patch:
+            if patch["status"] not in SUBMISSION_STATUSES:
+                raise HttpError(400, "Validation failed", {"status": "Invalid status"})
+            sets.append("status = ?")
+            values.append(patch["status"])
+        if "assigned_to" in patch:
+            sets.append("assigned_to = ?")
+            values.append(patch["assigned_to"])
+        if "editor_case_type" in patch:
+            sets.append("editor_case_type = ?")
+            values.append(patch["editor_case_type"])
+        if "verification_checklist" in patch:
+            prev = parse_json_field(existing["verification_checklist"], {})
+            sets.append("verification_checklist = ?")
+            values.append(json.dumps({**prev, **patch["verification_checklist"]}))
+        values.append(submission_id)
+        conn.execute(
+            f"UPDATE submissions SET {', '.join(sets)}, updated_at = datetime('now') WHERE id = ?",
+            values,
+        )
+
+        changes = []
+        if "status" in patch and patch["status"] != existing["status"]:
+            changes.append(f"Status changed from {existing['status']} to {patch['status']}")
+        if "assigned_to" in patch:
+            if patch["assigned_to"]:
+                name = conn.execute(
+                    "SELECT name FROM users WHERE id = ?", (patch["assigned_to"],)
+                ).fetchone()["name"]
+                changes.append(f"Assigned to {name}")
+            else:
+                changes.append("Unassigned")
+        if "editor_case_type" in patch and patch["editor_case_type"] != existing["editor_case_type"]:
+            changes.append(
+                f"Editor classified as {patch['editor_case_type'].replace('_', ' ')}"
+                if patch["editor_case_type"]
+                else "Editor classification cleared"
+            )
+        if changes:
+            conn.execute(
+                "INSERT INTO submission_notes (submission_id, user_id, body) VALUES (?, ?, ?)",
+                (submission_id, user["id"], ". ".join(changes) + "."),
+            )
+    return _load_submission(submission_id)
+
+
+class NoteBody(BaseModel):
+    body: str = Field(min_length=1, max_length=5000)
+
+
+@router.post("/desk/submissions/{submission_id}/notes", status_code=201, dependencies=desk)
+def add_note(submission_id: int, body: NoteBody, user: Annotated[dict, Depends(require_auth)]):
+    with get_db() as conn:
+        if not conn.execute("SELECT 1 FROM submissions WHERE id = ?", (submission_id,)).fetchone():
+            raise HttpError(404, "Submission not found")
+        cur = conn.execute(
+            "INSERT INTO submission_notes (submission_id, user_id, body) VALUES (?, ?, ?)",
+            (submission_id, user["id"], body.body),
+        )
+        conn.execute(
+            "UPDATE submissions SET updated_at = datetime('now') WHERE id = ?", (submission_id,)
+        )
+        note = row_to_dict(
+            conn.execute(
+                """
+                SELECT n.id, n.submission_id, n.user_id, u.name AS user_name, n.body, n.created_at
+                FROM submission_notes n JOIN users u ON u.id = n.user_id WHERE n.id = ?
+                """,
+                (cur.lastrowid,),
+            ).fetchone()
+        )
+    return {"note": note}
+
+
+@router.post("/desk/submissions/{submission_id}/analyze", dependencies=desk)
+def reanalyze(submission_id: int, user: Annotated[dict, Depends(require_roles("admin", "editor"))]):
+    with get_db() as conn:
+        if not conn.execute("SELECT 1 FROM submissions WHERE id = ?", (submission_id,)).fetchone():
+            raise HttpError(404, "Submission not found")
+        conn.execute(
+            "UPDATE submissions SET ai_status = 'pending', updated_at = datetime('now') WHERE id = ?",
+            (submission_id,),
+        )
+    analyze_submission(submission_id)
+    with get_db() as conn:
+        conn.execute(
+            "INSERT INTO submission_notes (submission_id, user_id, body) VALUES (?, ?, ?)",
+            (submission_id, user["id"], "Re-ran AI impact documentation analysis."),
+        )
+    return _load_submission(submission_id)
+
+
+class SealBody(BaseModel):
+    seal_reviewer_name: str = Field(min_length=1, max_length=200)
+    seal_reviewer_role: Literal[
+        "Head of Editorial & Curation",
+        "Research & Verification Manager",
+        "Editorial Board Reviewer",
+    ]
+    seal_auth_note: str = Field(min_length=1, max_length=5000)
+
+
+@router.post("/desk/submissions/{submission_id}/seal", dependencies=desk)
+def seal(submission_id: int, body: SealBody, user: Annotated[dict, Depends(require_roles("admin", "editor"))]):
+    with get_db() as conn:
+        existing = row_to_dict(
+            conn.execute(
+                "SELECT id, sealed_at, status FROM submissions WHERE id = ?", (submission_id,)
+            ).fetchone()
+        )
+        if not existing:
+            raise HttpError(404, "Submission not found")
+        if existing["sealed_at"]:
+            raise HttpError(409, "This submission is already sealed")
+        next_status = (
+            existing["status"]
+            if existing["status"] in ("published", "rejected")
+            else "accepted"
+        )
+        conn.execute(
+            """
+            UPDATE submissions SET
+              seal_reviewer_name = ?, seal_reviewer_role = ?, seal_auth_note = ?,
+              sealed_at = datetime('now'), sealed_by = ?, status = ?,
+              updated_at = datetime('now')
+            WHERE id = ?
+            """,
+            (
+                body.seal_reviewer_name,
+                body.seal_reviewer_role,
+                body.seal_auth_note,
+                user["id"],
+                next_status,
+                submission_id,
+            ),
+        )
+        conn.execute(
+            "INSERT INTO submission_notes (submission_id, user_id, body) VALUES (?, ?, ?)",
+            (
+                submission_id,
+                user["id"],
+                f"Editorial verification sealed by {body.seal_reviewer_name} ({body.seal_reviewer_role}).",
+            ),
+        )
+    return _load_submission(submission_id)
+
+
+@router.post("/desk/submissions/{submission_id}/research", dependencies=desk)
+def rerun_research(
+    submission_id: int, user: Annotated[dict, Depends(require_roles("admin", "editor"))]
+):
+    with get_db() as conn:
+        if not conn.execute("SELECT 1 FROM submissions WHERE id = ?", (submission_id,)).fetchone():
+            raise HttpError(404, "Submission not found")
+        conn.execute("DELETE FROM research_artifacts WHERE submission_id = ?", (submission_id,))
+        conn.execute("DELETE FROM research_jobs WHERE submission_id = ?", (submission_id,))
+        conn.execute(
+            "INSERT INTO submission_notes (submission_id, user_id, body) VALUES (?, ?, ?)",
+            (submission_id, user["id"], "Re-ran research pipeline (link dossier → mentions → briefing)."),
+        )
+    enqueue_research(submission_id)
+    return _load_submission(submission_id)

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>Journalism Matters — About</title>
+
+</head>
+<body>
+<x-dc>
+
+<div style="font-family: Inter, system-ui, sans-serif; color: #1A1A1A; background: #FFFFFF; min-height: 100%">
+<header style="border-bottom: 1px solid #E5E5E5">
+<div style="max-width: 1240px; margin: 0 auto; padding: 20px 32px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<a href="Main.dc.html" style="font-family: Newsreader, Georgia, serif; font-size: 26px; font-weight: 600; text-decoration: none; letter-spacing: -0.01em">Journalism Matters</a>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; align-items: center; gap: 28px; font-size: 15px; font-weight: 500">
+<a href="Stories.dc.html" style="text-decoration: none">Impact Stories</a>
+<a href="Stories.dc.html" style="text-decoration: none">Themes</a>
+<a href="#" style="text-decoration: none">Map</a>
+<a href="Video.dc.html" style="text-decoration: none">Video</a>
+<a href="Why.dc.html" style="text-decoration: none">Why It Matters</a>
+<a href="Sustain.dc.html" style="text-decoration: none">Sustaining Journalism</a>
+<a href="About.dc.html" style="text-decoration: none">About</a>
+<a href="#" style="text-decoration: none; background: {{accent}}; color: #FFFFFF; padding: 12px 18px; border-radius: 4px">Submit a story</a>
+</nav>
+</div>
+</header>
+<section style="max-width: 1240px; margin: 0 auto; padding: 88px 32px 64px; display: flex; flex-direction: column; gap: 24px">
+<p style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: {{accent}}">About us</p>
+<h1 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 400; font-size: 60px; line-height: 1.05; letter-spacing: -0.02em; max-width: 960px">Documenting what independent journalism does for democracy</h1>
+<p style="margin: 0; font-size: 21px; line-height: 1.55; color: #404040; max-width: 760px">Journalism Matters is an independent, nonprofit initiative. We record the civic impact of original, independent public interest journalism around the world, show what we risk losing as its business models fail, and help make the case for new ways to sustain it.</p>
+</section>
+
+<section style="background: #F5F4F1">
+<div style="max-width: 1240px; margin: 0 auto; padding: 80px 32px">
+<h2 style="margin: 0 0 36px; font-family: Newsreader, Georgia, serif; font-weight: 600; font-size: 36px">Our objects</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 32px">
+<sc-for list="{{objects}}" as="o" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 12px; border-top: 2px solid #1A1A1A; padding-top: 16px">
+<span style="font-family: Newsreader, Georgia, serif; font-size: 32px; color: {{accent}}">{{o.n}}</span>
+<h3 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 600; font-size: 22px; line-height: 1.25">{{o.title}}</h3>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; color: #404040">{{o.text}}</p>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+
+<section style="max-width: 1240px; margin: 0 auto; padding: 88px 32px 40px">
+<h2 style="margin: 0 0 12px; font-family: Newsreader, Georgia, serif; font-weight: 600; font-size: 36px">Board of Directors</h2>
+<p style="margin: 0 0 36px; font-size: 18px; line-height: 1.6; color: #404040; max-width: 720px">Our founding board brings together decades of experience leading news organisations in Europe and the United States.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 40px">
+<sc-for list="{{board}}" as="b" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="aspect-ratio: 4 / 5; background: #EDEBE7; display: flex; align-items: center; justify-content: center; color: #595959; font-size: 14px">[Portrait]</div>
+<h3 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 600; font-size: 24px">{{b.name}}</h3>
+<p style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: {{accent}}">{{b.role}}</p>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; color: #404040">{{b.bio}}</p>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section style="max-width: 1240px; margin: 0 auto; padding: 48px 32px 88px; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 48px">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 600; font-size: 30px">Advisory Board</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.65; color: #404040">An Advisory Board of journalists, publishers and experts from around the world will provide informal strategic guidance. Members will be announced in [month year].</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 600; font-size: 30px">Independence and funding</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.65; color: #404040">Journalism Matters is editorially independent. Funders have no say in which stories we feature, and we will publish a list of our funders and the support they provide. [Funding policy to be confirmed by the Board.]</p>
+</div>
+</section>
+
+<section style="border-top: 1px solid #E5E5E5">
+<div style="max-width: 1240px; margin: 0 auto; padding: 64px 32px 88px; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 48px">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 600; font-size: 30px">Governance</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.65; color: #404040">Journalism Matters is the public name of Journalism Matters Limited, a company limited by guarantee registered in England and Wales (company number [NUMBER]). It is governed by its Board of Directors, which oversees strategy, governance and remuneration.</p>
+<p style="margin: 0; font-size: 17px; line-height: 1.65; color: #404040">Registered office: 17 Barnsbury Street, London N1 1PW.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-family: Newsreader, Georgia, serif; font-weight: 600; font-size: 30px">Get in touch</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.65; color: #404040">Newsrooms, funders and partners are welcome to contact us.</p>
+<p style="margin: 0; font-size: 17px"><a href="#">[contact@journalismmatters.world]</a></p>
+</div>
+</div>
+</section>
+<footer style="background: #1A1A1A; color: #D4D4D4">
+<div style="max-width: 1240px; margin: 0 auto; padding: 40px 32px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; font-size: 15px">
+<span style="font-family: Newsreader, Georgia, serif; font-size: 20px; font-weight: 600; color: #FFFFFF">Journalism Matters</span>
+<span>Journalism Matters Limited · Registered in England and Wales</span>
+</div>
+</footer>
+</div>
+</x-dc>
+
+
+
+</body></html>
