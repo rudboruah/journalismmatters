@@ -63,27 +63,35 @@ The former Express backend under `app/backend` is retired; see `app/backend/RETI
 
 ## Production (journalismmatters.boruah.com)
 
-On the server (repo checked out, CNAME already pointed here):
+Server layout:
+
+```text
+/var/www/journalismmatters.boruah.com/
+  journalismmatters/   ← git clone (run deploy from here)
+  www/                 ← Apache DocumentRoot (built SPA)
+  backups/
+```
 
 ```bash
-# One-time
-sudo mkdir -p /var/www/journalismmatters.boruah.com
-cp .env.example .env   # set APP_URL, PORT=3014, JWT_SECRET, desk passwords, LLM keys
-# edit .env:
-#   APP_URL=https://journalismmatters.boruah.com
-#   PORT=3014
-#   ENV=production
+cd /var/www/journalismmatters.boruah.com/journalismmatters
 
+# One-time .env
+cp .env.example .env
+# APP_URL=https://journalismmatters.boruah.com
+# PORT=3014
+# ENV=production
+# JWT_SECRET=... (+ desk passwords, LLM keys)
+
+sudo mkdir -p /var/www/journalismmatters.boruah.com/www
 sudo a2enmod rewrite proxy proxy_http headers ssl
 sudo cp journalismmatters.boruah.com.conf /etc/apache2/sites-available/
 sudo a2ensite journalismmatters.boruah.com.conf
 sudo apache2ctl configtest && sudo systemctl reload apache2
 sudo certbot --apache -d journalismmatters.boruah.com
 
-# Deploy / update
 ./deploy.sh
 ```
 
-- **SPA:** `/var/www/journalismmatters.boruah.com`
-- **API:** pm2 `journalismmatters-api` → `127.0.0.1:3014` (`/api`, `/uploads`)
+- **SPA:** `/var/www/journalismmatters.boruah.com/www`
+- **API:** pm2 `journalismmatters-api` → `127.0.0.1:3014`
 - **Apache:** `journalismmatters.boruah.com.conf`

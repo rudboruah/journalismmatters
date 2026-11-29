@@ -11,8 +11,12 @@ echo "Starting journalismmatters.boruah.com deployment..."
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 cd "$SCRIPT_DIR"
 
-WWW_ROOT="/var/www/journalismmatters.boruah.com"
-BACKUP_DIR="/var/www/journalismmatters.boruah.com-backups"
+# SPA files live in www/ next to the git clone (not inside the repo tree).
+# Layout on deepsys-vm-01:
+#   /var/www/journalismmatters.boruah.com/journalismmatters/  ← this repo
+#   /var/www/journalismmatters.boruah.com/www/                ← DocumentRoot
+WWW_ROOT="/var/www/journalismmatters.boruah.com/www"
+BACKUP_DIR="/var/www/journalismmatters.boruah.com/backups"
 FRONTEND_ROOT="$SCRIPT_DIR/app/frontend"
 API_ROOT="$SCRIPT_DIR/app/api"
 SITE_CONF="$SCRIPT_DIR/journalismmatters.boruah.com.conf"

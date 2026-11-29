@@ -10,6 +10,7 @@ const badgeVariants = cva(
         default: 'border-transparent bg-primary text-primary-foreground',
         secondary: 'border-transparent bg-secondary text-secondary-foreground',
         outline: 'border-border-strong bg-transparent text-muted-foreground',
+        destructive: 'border-destructive/30 bg-destructive/10 text-destructive',
         // Submission / story statuses
         new: 'border-amber-300/70 bg-amber-100/70 text-amber-900',
         in_review: 'border-blue-300/70 bg-blue-100/70 text-blue-900',
