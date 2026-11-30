@@ -29,10 +29,7 @@ def _scrape_x_text(url: str) -> tuple[str, str]:
 
 
 def _scrape_website_text(url: str) -> tuple[str, str]:
-    text = scrape_website(url)
-    if not text:
-        return "", "Website fetch returned no readable text (blocked, empty, or timeout)"
-    return text, ""
+    return scrape_website(url)
 
 
 def _excerpt(text: str, limit: int = 400) -> str:
