@@ -24,7 +24,18 @@ type StoryFeatureProps = {
   outlet: string
 }
 
-function toFeatureCollection(stories: StorySummary[]): GeoJSON.FeatureCollection {
+type StoryFeature = {
+  type: 'Feature'
+  properties: StoryFeatureProps
+  geometry: { type: 'Point'; coordinates: [number, number] }
+}
+
+type StoryFeatureCollection = {
+  type: 'FeatureCollection'
+  features: StoryFeature[]
+}
+
+function toFeatureCollection(stories: StorySummary[]): StoryFeatureCollection {
   const resolved: { story: StorySummary; lat: number; lng: number }[] = []
   for (const story of stories) {
     const coords = resolveStoryCoords(story.country, story.lat, story.lng)
@@ -40,7 +51,7 @@ function toFeatureCollection(stories: StorySummary[]): GeoJSON.FeatureCollection
     buckets.set(key, (buckets.get(key) ?? 0) + 1)
   }
 
-  const features: GeoJSON.Feature[] = []
+  const features: StoryFeature[] = []
   for (const item of resolved) {
     const key = `${item.lat.toFixed(4)},${item.lng.toFixed(4)}`
     const size = buckets.get(key) ?? 1

@@ -15,7 +15,6 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { useFetch } from '@/hooks/use-fetch'
 import {
-  api,
   CASE_TYPE_LABELS,
   CASE_TYPES,
   publicApi,
