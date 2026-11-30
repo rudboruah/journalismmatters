@@ -35,12 +35,9 @@ const PIPELINE_COLORS: Record<SubmissionStatus, string> = {
   rejected: 'bg-ink-200',
 }
 
-function greeting(): string {
-  const h = new Date().getHours()
-  if (h < 5) return 'Working late'
-  if (h < 12) return 'Good morning'
-  if (h < 18) return 'Good afternoon'
-  return 'Good evening'
+function firstName(fullName: string): string {
+  const part = fullName.trim().split(/\s+/)[0]
+  return part || 'editor'
 }
 
 function AnimatedNumber({ value }: { value: number }) {
@@ -242,7 +239,7 @@ function RecentSubmissions({ stats }: { stats: DeskStats }) {
 }
 
 export default function DeskOverview() {
-  const { stats, statsLoading, statsError, refreshStats } = useDesk()
+  const { user, stats, statsLoading, statsError, refreshStats } = useDesk()
   const today = new Date().toLocaleDateString('en-GB', {
     weekday: 'long',
     day: 'numeric',
@@ -255,7 +252,7 @@ export default function DeskOverview() {
         eyebrow={today}
         title={
           <>
-            {greeting()}, <span className="italic">editor</span>.
+            Welcome, <span className="italic">{firstName(user.name)}</span>.
           </>
         }
         description={
