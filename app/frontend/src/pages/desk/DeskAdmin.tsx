@@ -104,9 +104,7 @@ function PromptsTab() {
           LLM prompts
         </CardTitle>
         <CardDescription className="mt-1.5">
-          Live copies live in SQLite so you can edit without redeploying. Files under{' '}
-          <code className="text-[12px]">app/api/prompts/</code> remain the defaults for reset and new
-          installs.
+          Edit the LLM templates used for research, diligence, and story drafting.
         </CardDescription>
       </CardHeader>
       <CardContent>
