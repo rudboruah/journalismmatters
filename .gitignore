@@ -1,18 +1,63 @@
+# Dependencies
 node_modules/
+.pnp
+.pnp.js
+
+# Builds / caches
 build/
 dist/
 app/frontend/dist/
+.vite/
+.turbo/
+.cache/
+*.tsbuildinfo
 coverage/
-.DS_Store
+.nyc_output/
 *.log
-.env*
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Env / secrets
+.env
+.env.*
 !.env.example
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+ENV/
+app/api/venv/
+*.egg-info/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+
+# Local data stores (never commit SQLite / uploads)
 database/store/*
 !database/store/.gitkeep
-
-# Backend SQLite store (legacy Express + FastAPI)
 app/backend/data/*
 !app/backend/data/.gitkeep
 app/api/data/*
 !app/api/data/.gitkeep
-app/api/venv/
