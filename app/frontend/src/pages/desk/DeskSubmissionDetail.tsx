@@ -1391,7 +1391,13 @@ export default function DeskSubmissionDetail() {
               <StatusBadge status={submission.status} />
               <CaseBadge type={effectiveCase} />
               {submission.sealed_at && (
-                <IconTip label="Sealed">
+                <IconTip
+                  label={
+                    submission.sealed_by_name
+                      ? `Sealed by ${submission.sealed_by_name}`
+                      : 'Sealed'
+                  }
+                >
                   <Badge className="gap-1 bg-[#B23A1E] text-white hover:bg-[#B23A1E]">
                     <Stamp className="size-3" />
                     Sealed
