@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, EmailStr, Field, model_validator
 
+from app.core.config import get_settings
 from app.core.constants import (
     DEFAULT_ROLE_PAGE_ACCESS,
     DESK_PAGES,
@@ -18,6 +19,11 @@ from app.db.database import get_db, row_to_dict, rows_to_dicts
 from app.services.avatars import delete_avatar_file, save_avatar_from_data_url
 
 router = APIRouter(tags=["admin"], dependencies=[Depends(require_roles("admin")), Depends(require_page("admin"))])
+
+
+def is_master_admin_email(email: str | None) -> bool:
+    master = (get_settings().admin_email or "").strip().lower()
+    return bool(master) and (email or "").strip().lower() == master
 
 EditorialTitle = Literal[
     "Head of Editorial & Curation",
@@ -65,7 +71,32 @@ def access_matrix():
             "editor": pages_for_role("editor"),
             "contributor": pages_for_role("contributor"),
         },
-        "notes": {"admin": "Admin is the master role and always has access to every desk page."},
+        "notes": {
+            "admin": (
+                "Admin is the master role and always has access to every desk page. "
+                "Only admins can revise nomination fields (story, author, nominator)."
+            ),
+        },
+        "capabilities": {
+            "admin": [
+                "All desk pages",
+                "Manage users & access matrix",
+                "Revise nomination fields",
+                "Review workflow (status, assign, checklist, seal)",
+                "Run research & AI brief",
+            ],
+            "editor": [
+                "Overview, submissions, stories (if granted)",
+                "Review workflow (status, assign, checklist, seal)",
+                "Run research & AI brief",
+                "Cannot revise nomination fields",
+            ],
+            "contributor": [
+                "Overview & submissions (if granted)",
+                "View nominations and add notes",
+                "Cannot change status, research, or fields",
+            ],
+        },
     }
 
 
@@ -153,11 +184,21 @@ def patch_user(
         if not target:
             raise HttpError(404, "User not found")
 
+        master = is_master_admin_email(target["email"])
+
         if user_id == actor["id"]:
             if patch.get("role") and patch["role"] != "admin":
                 raise HttpError(400, "You cannot change your own role away from admin")
             if patch.get("active") is False:
                 raise HttpError(400, "You cannot deactivate your own account")
+
+        if master:
+            if patch.get("role") and patch["role"] != "admin":
+                raise HttpError(400, "The master admin account cannot be demoted")
+            if patch.get("active") is False:
+                raise HttpError(400, "The master admin account cannot be deactivated")
+            if patch.get("email") and str(patch["email"]).lower() != target["email"].lower():
+                raise HttpError(400, "The master admin email is fixed by ADMIN_EMAIL")
 
         if target["role"] == "admin" and target["active"]:
             demoting = patch.get("role") and patch["role"] != "admin"
@@ -246,13 +287,16 @@ def delete_user(user_id: int, actor: Annotated[dict, Depends(require_roles("admi
     with get_db() as conn:
         target = row_to_dict(
             conn.execute(
-                "SELECT id, role, active, avatar_url FROM users WHERE id = ?", (user_id,)
+                "SELECT id, email, role, active, avatar_url FROM users WHERE id = ?",
+                (user_id,),
             ).fetchone()
         )
         if not target:
             raise HttpError(404, "User not found")
         if user_id == actor["id"]:
             raise HttpError(400, "You cannot delete your own account")
+        if is_master_admin_email(target.get("email")):
+            raise HttpError(400, "The master admin account cannot be deleted")
         if target["role"] == "admin" and target["active"]:
             c = conn.execute(
                 "SELECT COUNT(*) AS c FROM users WHERE role = 'admin' AND active = 1"

@@ -32,16 +32,8 @@ export const env = {
   dbPath: process.env.DATABASE_PATH
     ? path.resolve(ROOT_DIR, process.env.DATABASE_PATH)
     : path.join(BACKEND_DIR, 'data', 'journalism-matters.db'),
-  admin: {
-    email: process.env.ADMIN_EMAIL,
-    name: process.env.ADMIN_NAME || 'Desk Administrator',
-    password: process.env.ADMIN_PASSWORD,
-  },
-  editor: {
-    email: process.env.EDITOR_EMAIL,
-    name: process.env.EDITOR_NAME || 'Editorial Reviewer',
-    password: process.env.EDITOR_PASSWORD,
-  },
+  /** Master admin email only — name/password and other desk users live in SQLite. */
+  adminEmail: process.env.ADMIN_EMAIL || '',
   llm: {
     provider: (process.env.LLM_PROVIDER || 'deepseek').toLowerCase(),
     openaiApiKey: process.env.OPENAI_API_KEY || '',

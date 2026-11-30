@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, EmailStr, Field, model_validator
 
+from app.core.config import get_settings
 from app.core.constants import EDITORIAL_SEAL_ROLES
 from app.core.deps import permissions_for_user, public_user, require_auth
 from app.core.errors import HttpError
@@ -92,6 +93,9 @@ def update_profile(body: ProfilePatch, user: Annotated[dict, Depends(require_aut
             raise HttpError(404, "User not found")
 
         if patch.get("email") and str(patch["email"]).lower() != target["email"].lower():
+            master = (get_settings().admin_email or "").strip().lower()
+            if master and target["email"].lower() == master:
+                raise HttpError(400, "The master admin email is fixed by ADMIN_EMAIL")
             clash = conn.execute(
                 "SELECT id FROM users WHERE email = ? AND id != ?",
                 (str(patch["email"]), uid),

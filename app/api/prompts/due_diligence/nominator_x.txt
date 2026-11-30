@@ -1,0 +1,35 @@
+Analyse this X/Twitter profile for the NOMINATOR who submitted a public-interest journalism impact case.
+
+PERSON
+- Name (as submitted): {person_name}
+- Role on nomination: nominator
+- Stated relationship to story: {relationship_to_story}
+- Stated role/title: {submitter_role}
+- X/Twitter URL or handle: {profile_url}
+
+STORY CONTEXT
+- Title: {story_title}
+- Outlet: {outlet}
+- Country: {country}
+- Theme: {theme}
+- Claimed case type: {claimed_case_type}
+
+X/TWITTER PROFILE TEXT
+{profile_data}
+
+Return JSON with this exact shape (arrays of short strings; no invented facts):
+{
+  "subject_role": "nominator",
+  "platform": "x",
+  "identity_confidence": 0.0,
+  "summary": "2-4 sentence editorial capsule of who this account appears to be.",
+  "headline_or_bio": "bio if present, else empty string",
+  "current_affiliation": "employer/org if mentioned, else empty string",
+  "relationship_plausibility": ["does the activity make the stated relationship to the story plausible?"],
+  "credibility_signals": ["verified status, professional tone, relevant civic/media posts, …"],
+  "conflict_or_risk_flags": ["sockpuppet risk, coordinated promo, identity mismatch, sparse history, …"],
+  "follow_up_questions": ["questions an editor should ask the nominator"],
+  "missing_from_profile": ["what we still cannot verify from X alone"]
+}
+
+identity_confidence is 0.0–1.0 for whether this account likely belongs to the named nominator.

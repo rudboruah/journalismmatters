@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import re
 import threading
+import uuid
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query
@@ -18,16 +19,36 @@ from app.core.constants import (
 from app.core.deps import require_auth, require_page, require_roles
 from app.core.errors import HttpError
 from app.db.database import get_db, row_to_dict, rows_to_dicts
+from app.services.email_notifications import notify_submission_received, notify_submission_status
 from app.services.research import enqueue_research
 from app.services.submission_analysis import analyze_submission
 
 router = APIRouter(tags=["submissions"])
 
 CaseType = Literal["impact", "bearing_witness", "both", "unclear"]
+UUID_RE = re.compile(
+    r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+    re.IGNORECASE,
+)
 
 
 def escape_like(s: str) -> str:
     return re.sub(r"[\\%_]", lambda m: f"\\{m.group(0)}", s)
+
+
+def resolve_submission_pk(key: str) -> int:
+    """Accept public UUID (preferred) or legacy integer id."""
+    key = (key or "").strip()
+    with get_db() as conn:
+        if UUID_RE.match(key):
+            row = conn.execute("SELECT id FROM submissions WHERE uuid = ?", (key.lower(),)).fetchone()
+        elif key.isdigit():
+            row = conn.execute("SELECT id FROM submissions WHERE id = ?", (int(key),)).fetchone()
+        else:
+            row = conn.execute("SELECT id FROM submissions WHERE uuid = ?", (key,)).fetchone()
+        if not row:
+            raise HttpError(404, "Submission not found")
+        return int(row["id"])
 
 
 def parse_json_field(value, fallback):
@@ -42,7 +63,16 @@ def parse_json_field(value, fallback):
 
 
 def shape_submission(row: dict[str, Any]) -> dict[str, Any]:
-    return {
+    linked = None
+    # Inactive/deactivated stories no longer lock the nomination.
+    if row.get("linked_story_id") and int(row.get("linked_story_active") or 0) == 1:
+        linked = {
+            "id": row["linked_story_id"],
+            "slug": row.get("linked_story_slug") or "",
+            "title": row.get("linked_story_title") or "",
+            "status": row.get("linked_story_status") or "draft",
+        }
+    out = {
         **row,
         "evidence_urls": parse_json_field(row.get("evidence_urls"), []),
         "ai_analysis": parse_json_field(row.get("ai_analysis"), None),
@@ -51,15 +81,30 @@ def shape_submission(row: dict[str, Any]) -> dict[str, Any]:
         "sealed_by_name": row.get("sealed_by_name"),
         "research_status": row.get("research_status") or "idle",
         "research_stage": row.get("research_stage") or "idle",
+        "draft_story_id": linked["id"] if linked else None,
+        "linked_story": linked,
     }
+    for key in (
+        "linked_story_id",
+        "linked_story_slug",
+        "linked_story_title",
+        "linked_story_status",
+        "linked_story_active",
+    ):
+        out.pop(key, None)
+    return out
 
 
 SUBMISSION_SELECT = """
   SELECT s.*, u.name AS assigned_to_name, sealer.name AS sealed_by_name,
-         (SELECT COUNT(*) FROM submission_notes n WHERE n.submission_id = s.id) AS notes_count
+         (SELECT COUNT(*) FROM submission_notes n WHERE n.submission_id = s.id) AS notes_count,
+         st.id AS linked_story_id, st.slug AS linked_story_slug,
+         st.title AS linked_story_title, st.status AS linked_story_status,
+         COALESCE(st.active, 1) AS linked_story_active
   FROM submissions s
   LEFT JOIN users u ON u.id = s.assigned_to
   LEFT JOIN users sealer ON sealer.id = s.sealed_by
+  LEFT JOIN stories st ON st.id = s.draft_story_id
 """
 
 
@@ -125,6 +170,7 @@ class CreateSubmission(BaseModel):
     author_name: str = ""
     author_linkedin: str = ""
     author_twitter: str = ""
+    author_website: str = ""
     claimed_case_type: CaseType = "unclear"
     witness_summary: str = ""
     impact_summary: str = ""
@@ -145,21 +191,23 @@ class CreateSubmission(BaseModel):
 @router.post("/submissions", status_code=201)
 def create_submission(body: CreateSubmission):
     data = body.model_dump()
+    public_id = str(uuid.uuid4())
     with get_db() as conn:
         cur = conn.execute(
             """
             INSERT INTO submissions (
-              submitter_name, submitter_email, submitter_role, relationship_to_story,
+              uuid, submitter_name, submitter_email, submitter_role, relationship_to_story,
               submitter_linkedin, submitter_twitter,
               outlet, country, story_title, story_url, theme, published_label,
-              author_name, author_linkedin, author_twitter,
+              author_name, author_linkedin, author_twitter, author_website,
               claimed_case_type, witness_summary, impact_summary, evidence_urls, notes,
               ai_status, research_status, research_stage
             ) VALUES (
-              ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'pending', 'queued', 'queued'
+              ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'pending', 'queued', 'queued'
             )
             """,
             (
+                public_id,
                 data["submitter_name"],
                 str(data["submitter_email"]),
                 data["submitter_role"],
@@ -175,6 +223,7 @@ def create_submission(body: CreateSubmission):
                 data["author_name"],
                 data["author_linkedin"],
                 data["author_twitter"],
+                data["author_website"],
                 data["claimed_case_type"],
                 data["witness_summary"],
                 data["impact_summary"],
@@ -184,12 +233,25 @@ def create_submission(body: CreateSubmission):
         )
         sid = int(cur.lastrowid)
 
+    notify_submission_received(
+        {
+            "id": public_id,
+            "submitter_name": data["submitter_name"],
+            "submitter_email": str(data["submitter_email"]),
+            "outlet": data["outlet"],
+            "country": data["country"],
+            "story_title": data["story_title"],
+            "claimed_case_type": data["claimed_case_type"],
+        }
+    )
+
     # Quick first-pass AI on form fields; research pipeline re-briefs with artifacts (Stage 4).
     threading.Thread(target=analyze_submission, args=(sid,), daemon=True).start()
     enqueue_research(sid)
     return {
         "ok": True,
-        "id": sid,
+        "id": public_id,
+        "uuid": public_id,
         "ai_status": "pending",
         "research_status": "queued",
         "research_stage": "queued",
@@ -328,8 +390,60 @@ def desk_users(_: Annotated[dict, Depends(require_auth)]):
 
 
 @router.get("/desk/submissions/{submission_id}", dependencies=desk)
-def desk_get(submission_id: int):
-    return _load_submission(submission_id)
+def desk_get(submission_id: str):
+    return _load_submission(resolve_submission_pk(submission_id))
+
+
+# Workflow fields: admin + editor. Content fields: admin only (revise nomination).
+WORKFLOW_PATCH_FIELDS = frozenset({"status", "assigned_to", "editor_case_type", "verification_checklist"})
+CONTENT_PATCH_FIELDS = frozenset(
+    {
+        "submitter_name",
+        "submitter_email",
+        "submitter_role",
+        "relationship_to_story",
+        "submitter_linkedin",
+        "submitter_twitter",
+        "outlet",
+        "country",
+        "story_title",
+        "story_url",
+        "theme",
+        "published_label",
+        "author_name",
+        "author_linkedin",
+        "author_twitter",
+        "author_website",
+        "claimed_case_type",
+        "witness_summary",
+        "impact_summary",
+        "evidence_urls",
+        "notes",
+    }
+)
+CONTENT_FIELD_LABELS = {
+    "submitter_name": "nominator name",
+    "submitter_email": "nominator email",
+    "submitter_role": "nominator role",
+    "relationship_to_story": "relationship",
+    "submitter_linkedin": "nominator LinkedIn",
+    "submitter_twitter": "nominator X",
+    "outlet": "outlet",
+    "country": "country",
+    "story_title": "story title",
+    "story_url": "story URL",
+    "theme": "theme",
+    "published_label": "published label",
+    "author_name": "author name",
+    "author_linkedin": "author LinkedIn",
+    "author_twitter": "author X",
+    "author_website": "author website",
+    "claimed_case_type": "claimed case type",
+    "witness_summary": "bearing-witness claim",
+    "impact_summary": "impact claim",
+    "evidence_urls": "evidence URLs",
+    "notes": "submitter notes",
+}
 
 
 class PatchSubmission(BaseModel):
@@ -338,23 +452,60 @@ class PatchSubmission(BaseModel):
     assigned_to: int | None = None
     editor_case_type: CaseType | None = None
     verification_checklist: dict[str, bool] | None = None
+    # Admin-only nomination content
+    submitter_name: str | None = Field(default=None, min_length=1, max_length=200)
+    submitter_email: EmailStr | None = None
+    submitter_role: str | None = Field(default=None, max_length=200)
+    relationship_to_story: str | None = Field(default=None, max_length=100)
+    submitter_linkedin: str | None = Field(default=None, max_length=500)
+    submitter_twitter: str | None = Field(default=None, max_length=500)
+    outlet: str | None = Field(default=None, min_length=1, max_length=200)
+    country: str | None = Field(default=None, min_length=1, max_length=100)
+    story_title: str | None = Field(default=None, min_length=1, max_length=300)
+    story_url: str | None = Field(default=None, min_length=1, max_length=2000)
+    theme: str | None = Field(default=None, max_length=200)
+    published_label: str | None = Field(default=None, max_length=200)
+    author_name: str | None = Field(default=None, max_length=200)
+    author_linkedin: str | None = Field(default=None, max_length=500)
+    author_twitter: str | None = Field(default=None, max_length=500)
+    author_website: str | None = Field(default=None, max_length=500)
+    claimed_case_type: CaseType | None = None
+    witness_summary: str | None = Field(default=None, max_length=8000)
+    impact_summary: str | None = Field(default=None, max_length=8000)
+    evidence_urls: list[str] | None = Field(default=None, max_length=10)
+    notes: str | None = Field(default=None, max_length=8000)
+
+    @field_validator("evidence_urls")
+    @classmethod
+    def _clean_evidence(cls, value: list[str] | None) -> list[str] | None:
+        if value is None:
+            return None
+        return [u.strip() for u in value if isinstance(u, str) and u.strip()][:10]
 
 
 @router.patch("/desk/submissions/{submission_id}", dependencies=desk)
 def desk_patch(
-    submission_id: int,
+    submission_id: str,
     body: PatchSubmission,
     user: Annotated[dict, Depends(require_roles("admin", "editor"))],
 ):
     patch = body.model_dump(exclude_unset=True)
     if not patch:
         raise HttpError(400, "No changes provided")
+
+    content_keys = [k for k in patch if k in CONTENT_PATCH_FIELDS]
+    unknown = [k for k in patch if k not in CONTENT_PATCH_FIELDS and k not in WORKFLOW_PATCH_FIELDS]
+    if unknown:
+        raise HttpError(400, f"Unknown fields: {', '.join(unknown)}")
+    if content_keys and user["role"] != "admin":
+        raise HttpError(403, "Only admins can revise nomination fields")
+
+    sid = resolve_submission_pk(submission_id)
+    status_changed_to: str | None = None
+    notify_row: dict[str, Any] | None = None
     with get_db() as conn:
         existing = row_to_dict(
-            conn.execute(
-                "SELECT status, editor_case_type, verification_checklist FROM submissions WHERE id = ?",
-                (submission_id,),
-            ).fetchone()
+            conn.execute("SELECT * FROM submissions WHERE id = ?", (sid,)).fetchone()
         )
         if not existing:
             raise HttpError(404, "Submission not found")
@@ -369,6 +520,15 @@ def desk_patch(
                     "Validation failed",
                     {"assigned_to": "Assignee must be an active admin or editor"},
                 )
+        if "relationship_to_story" in patch and patch["relationship_to_story"]:
+            if patch["relationship_to_story"] not in RELATIONSHIPS:
+                raise HttpError(
+                    400,
+                    "Validation failed",
+                    {"relationship_to_story": "Invalid relationship"},
+                )
+        if "claimed_case_type" in patch and patch["claimed_case_type"] not in CASE_TYPES:
+            raise HttpError(400, "Validation failed", {"claimed_case_type": "Invalid case type"})
 
         sets = []
         values: list[Any] = []
@@ -387,7 +547,15 @@ def desk_patch(
             prev = parse_json_field(existing["verification_checklist"], {})
             sets.append("verification_checklist = ?")
             values.append(json.dumps({**prev, **patch["verification_checklist"]}))
-        values.append(submission_id)
+        for key in content_keys:
+            sets.append(f"{key} = ?")
+            val = patch[key]
+            if key == "evidence_urls":
+                val = json.dumps(val or [])
+            values.append(val if val is not None else "")
+        if not sets:
+            raise HttpError(400, "No changes provided")
+        values.append(sid)
         conn.execute(
             f"UPDATE submissions SET {', '.join(sets)}, updated_at = datetime('now') WHERE id = ?",
             values,
@@ -396,6 +564,8 @@ def desk_patch(
         changes = []
         if "status" in patch and patch["status"] != existing["status"]:
             changes.append(f"Status changed from {existing['status']} to {patch['status']}")
+            status_changed_to = patch["status"]
+            notify_row = existing
         if "assigned_to" in patch:
             if patch["assigned_to"]:
                 name = conn.execute(
@@ -410,12 +580,26 @@ def desk_patch(
                 if patch["editor_case_type"]
                 else "Editor classification cleared"
             )
+        revised = []
+        for key in content_keys:
+            old = existing.get(key)
+            new = patch[key]
+            if key == "evidence_urls":
+                old = parse_json_field(old, [])
+            if old != new:
+                revised.append(CONTENT_FIELD_LABELS.get(key, key))
+        if revised:
+            changes.append("Admin revised " + ", ".join(revised))
         if changes:
             conn.execute(
                 "INSERT INTO submission_notes (submission_id, user_id, body) VALUES (?, ?, ?)",
-                (submission_id, user["id"], ". ".join(changes) + "."),
+                (sid, user["id"], ". ".join(changes) + "."),
             )
-    return _load_submission(submission_id)
+
+    if status_changed_to and notify_row:
+        notify_submission_status(notify_row, status_changed_to)
+
+    return _load_submission(sid)
 
 
 class NoteBody(BaseModel):
@@ -423,16 +607,15 @@ class NoteBody(BaseModel):
 
 
 @router.post("/desk/submissions/{submission_id}/notes", status_code=201, dependencies=desk)
-def add_note(submission_id: int, body: NoteBody, user: Annotated[dict, Depends(require_auth)]):
+def add_note(submission_id: str, body: NoteBody, user: Annotated[dict, Depends(require_auth)]):
+    sid = resolve_submission_pk(submission_id)
     with get_db() as conn:
-        if not conn.execute("SELECT 1 FROM submissions WHERE id = ?", (submission_id,)).fetchone():
-            raise HttpError(404, "Submission not found")
         cur = conn.execute(
             "INSERT INTO submission_notes (submission_id, user_id, body) VALUES (?, ?, ?)",
-            (submission_id, user["id"], body.body),
+            (sid, user["id"], body.body),
         )
         conn.execute(
-            "UPDATE submissions SET updated_at = datetime('now') WHERE id = ?", (submission_id,)
+            "UPDATE submissions SET updated_at = datetime('now') WHERE id = ?", (sid,)
         )
         note = row_to_dict(
             conn.execute(
@@ -447,21 +630,20 @@ def add_note(submission_id: int, body: NoteBody, user: Annotated[dict, Depends(r
 
 
 @router.post("/desk/submissions/{submission_id}/analyze", dependencies=desk)
-def reanalyze(submission_id: int, user: Annotated[dict, Depends(require_roles("admin", "editor"))]):
+def reanalyze(submission_id: str, user: Annotated[dict, Depends(require_roles("admin", "editor"))]):
+    sid = resolve_submission_pk(submission_id)
     with get_db() as conn:
-        if not conn.execute("SELECT 1 FROM submissions WHERE id = ?", (submission_id,)).fetchone():
-            raise HttpError(404, "Submission not found")
         conn.execute(
             "UPDATE submissions SET ai_status = 'pending', updated_at = datetime('now') WHERE id = ?",
-            (submission_id,),
+            (sid,),
         )
-    analyze_submission(submission_id)
+    analyze_submission(sid)
     with get_db() as conn:
         conn.execute(
             "INSERT INTO submission_notes (submission_id, user_id, body) VALUES (?, ?, ?)",
-            (submission_id, user["id"], "Re-ran AI impact documentation analysis."),
+            (sid, user["id"], "Re-ran AI impact documentation analysis."),
         )
-    return _load_submission(submission_id)
+    return _load_submission(sid)
 
 
 class SealBody(BaseModel):
@@ -475,22 +657,28 @@ class SealBody(BaseModel):
 
 
 @router.post("/desk/submissions/{submission_id}/seal", dependencies=desk)
-def seal(submission_id: int, body: SealBody, user: Annotated[dict, Depends(require_roles("admin", "editor"))]):
+def seal(submission_id: str, body: SealBody, user: Annotated[dict, Depends(require_roles("admin", "editor"))]):
+    sid = resolve_submission_pk(submission_id)
+    prev_status: str | None = None
+    next_status: str | None = None
+    notify_row: dict[str, Any] | None = None
     with get_db() as conn:
         existing = row_to_dict(
             conn.execute(
-                "SELECT id, sealed_at, status FROM submissions WHERE id = ?", (submission_id,)
+                """
+                SELECT id, sealed_at, status, submitter_name, submitter_email, story_title
+                FROM submissions WHERE id = ?
+                """,
+                (sid,),
             ).fetchone()
         )
         if not existing:
             raise HttpError(404, "Submission not found")
         if existing["sealed_at"]:
             raise HttpError(409, "This submission is already sealed")
-        next_status = (
-            existing["status"]
-            if existing["status"] in ("published", "rejected")
-            else "accepted"
-        )
+        prev_status = existing["status"]
+        next_status = "rejected" if existing["status"] == "rejected" else "accepted"
+        notify_row = existing
         conn.execute(
             """
             UPDATE submissions SET
@@ -505,32 +693,97 @@ def seal(submission_id: int, body: SealBody, user: Annotated[dict, Depends(requi
                 body.seal_auth_note,
                 user["id"],
                 next_status,
-                submission_id,
+                sid,
             ),
         )
         conn.execute(
             "INSERT INTO submission_notes (submission_id, user_id, body) VALUES (?, ?, ?)",
             (
-                submission_id,
+                sid,
                 user["id"],
                 f"Editorial verification sealed by {body.seal_reviewer_name} ({body.seal_reviewer_role}).",
             ),
         )
-    return _load_submission(submission_id)
+
+    if notify_row and next_status and next_status != prev_status:
+        notify_submission_status(notify_row, next_status)
+
+    return _load_submission(sid)
 
 
 @router.post("/desk/submissions/{submission_id}/research", dependencies=desk)
 def rerun_research(
-    submission_id: int, user: Annotated[dict, Depends(require_roles("admin", "editor"))]
+    submission_id: str, user: Annotated[dict, Depends(require_roles("admin", "editor"))]
 ):
+    sid = resolve_submission_pk(submission_id)
     with get_db() as conn:
-        if not conn.execute("SELECT 1 FROM submissions WHERE id = ?", (submission_id,)).fetchone():
-            raise HttpError(404, "Submission not found")
-        conn.execute("DELETE FROM research_artifacts WHERE submission_id = ?", (submission_id,))
-        conn.execute("DELETE FROM research_jobs WHERE submission_id = ?", (submission_id,))
+        conn.execute("DELETE FROM research_artifacts WHERE submission_id = ?", (sid,))
+        conn.execute("DELETE FROM research_jobs WHERE submission_id = ?", (sid,))
         conn.execute(
             "INSERT INTO submission_notes (submission_id, user_id, body) VALUES (?, ?, ?)",
-            (submission_id, user["id"], "Re-ran research pipeline (link dossier → mentions → briefing)."),
+            (sid, user["id"], "Re-ran research pipeline (link dossier → mentions → briefing)."),
         )
-    enqueue_research(submission_id)
-    return _load_submission(submission_id)
+    enqueue_research(sid)
+    return _load_submission(sid)
+
+
+@router.post("/desk/submissions/{submission_id}/draft-story", dependencies=desk)
+def draft_story(
+    submission_id: str,
+    user: Annotated[dict, Depends(require_roles("admin", "editor"))],
+):
+    """LLM: turn a verified nomination into a draft public Story (not published)."""
+    from app.routers.stories import to_detail
+    from app.services.story_draft import draft_story_from_submission
+
+    sid = resolve_submission_pk(submission_id)
+    with get_db() as conn:
+        row = row_to_dict(conn.execute("SELECT * FROM submissions WHERE id = ?", (sid,)).fetchone())
+        linked = None
+        if row and row.get("draft_story_id"):
+            linked = row_to_dict(
+                conn.execute(
+                    "SELECT * FROM stories WHERE id = ?", (row["draft_story_id"],)
+                ).fetchone()
+            )
+            # Deactivated stories free the nomination for a fresh draft.
+            if linked and not linked.get("active", 1):
+                conn.execute(
+                    "UPDATE submissions SET draft_story_id = NULL, updated_at = datetime('now') WHERE id = ?",
+                    (sid,),
+                )
+                linked = None
+                row["draft_story_id"] = None
+    if not row:
+        raise HttpError(404, "Submission not found")
+    if linked and linked.get("active", 1):
+        # Reuse the existing linked story (draft or published) instead of minting another.
+        detail = _load_submission(sid)
+        return {
+            "story": to_detail(linked),
+            "submission": detail["submission"],
+            "notes": detail["notes"],
+            "reused": True,
+        }
+    if row.get("status") != "accepted":
+        raise HttpError(
+            400,
+            "Set status to Accepted before drafting a public story",
+        )
+    try:
+        result = draft_story_from_submission(sid, user_id=int(user["id"]))
+    except RuntimeError as err:
+        raise HttpError(503, str(err)) from err
+    except LookupError as err:
+        raise HttpError(404, str(err)) from err
+    except Exception as err:
+        print("[story_draft] failed", sid, err)
+        raise HttpError(500, f"Could not draft story: {err}") from err
+
+    detail = _load_submission(sid)
+    return {
+        "story": to_detail(result["story"]),
+        "submission": detail["submission"],
+        "notes": detail["notes"],
+        "reused": False,
+    }

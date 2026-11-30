@@ -8,6 +8,7 @@ from pydantic import BaseModel, EmailStr, Field
 from app.core.constants import FUNDING_CATEGORIES, SUBMISSION_STATUSES
 from app.core.deps import require_auth, require_page
 from app.db.database import get_db, rows_to_dicts
+from app.services.email_notifications import notify_newsletter_welcome
 
 router = APIRouter(tags=["content"])
 
@@ -93,11 +94,15 @@ class NewsletterBody(BaseModel):
 
 @router.post("/newsletter", status_code=201)
 def newsletter(body: NewsletterBody):
+    email = str(body.email).lower()
     with get_db() as conn:
-        conn.execute(
+        cur = conn.execute(
             "INSERT OR IGNORE INTO newsletter_subscribers (email) VALUES (?)",
-            (str(body.email).lower(),),
+            (email,),
         )
+        is_new = cur.rowcount > 0
+    if is_new:
+        notify_newsletter_welcome(email)
     return {"ok": True}
 
 
@@ -131,16 +136,22 @@ def desk_stats(user: Annotated[dict, Depends(require_page("overview"))]):
                 ),
             },
             "stories": {
-                "total": _count(conn, "SELECT COUNT(*) AS c FROM stories"),
-                "published": _count(conn, "SELECT COUNT(*) AS c FROM stories WHERE status = 'published'"),
-                "draft": _count(conn, "SELECT COUNT(*) AS c FROM stories WHERE status = 'draft'"),
+                "total": _count(conn, "SELECT COUNT(*) AS c FROM stories WHERE COALESCE(active, 1) = 1"),
+                "published": _count(
+                    conn,
+                    "SELECT COUNT(*) AS c FROM stories WHERE status = 'published' AND COALESCE(active, 1) = 1",
+                ),
+                "draft": _count(
+                    conn,
+                    "SELECT COUNT(*) AS c FROM stories WHERE status = 'draft' AND COALESCE(active, 1) = 1",
+                ),
             },
             "videos": _count(conn, "SELECT COUNT(*) AS c FROM videos WHERE status = 'published'"),
             "newsletter_subscribers": _count(conn, "SELECT COUNT(*) AS c FROM newsletter_subscribers"),
             "recent_submissions": rows_to_dicts(
                 conn.execute(
                     """
-                    SELECT s.id, s.story_title, s.outlet, s.country, s.status, s.created_at,
+                    SELECT s.id, s.uuid, s.story_title, s.outlet, s.country, s.status, s.created_at,
                            u.name AS assigned_to_name
                     FROM submissions s LEFT JOIN users u ON u.id = s.assigned_to
                     ORDER BY s.created_at DESC, s.id DESC LIMIT 5

@@ -1,10 +1,26 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowUpRight, Eye, Loader2, MapPin, Newspaper, Search, Star, X } from 'lucide-react'
+import {
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  ImagePlus,
+  Loader2,
+  MapPin,
+  Newspaper,
+  Search,
+  Star,
+  Trash2,
+  X,
+} from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
 import { useDesk } from '@/components/desk/desk-context'
+import { fileToStoryImageDataUrl } from '@/lib/avatar'
 import { EmptyState, ErrorState } from '@/components/desk/EmptyState'
 import { PageHeader } from '@/components/desk/PageHeader'
 import { StoryStatusBadge } from '@/components/desk/StatusBadge'
+import StoryImage from '@/components/site/StoryImage'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -18,6 +34,14 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
+import {
+  Sheet,
+  SheetBody,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useDebounced } from '@/hooks/use-debounced'
@@ -26,6 +50,20 @@ import { api, type StoryDetail, type StoryStatus, type StorySummary } from '@/li
 import { cn, timeAgo } from '@/lib/utils'
 
 type StatusFilter = 'all' | StoryStatus
+
+const PAGE_SIZE = 10
+
+function pageNumbers(current: number, totalPages: number): (number | 'ellipsis')[] {
+  if (totalPages <= 7) return Array.from({ length: totalPages }, (_, i) => i + 1)
+  const pages: (number | 'ellipsis')[] = [1]
+  const start = Math.max(2, current - 1)
+  const end = Math.min(totalPages - 1, current + 1)
+  if (start > 2) pages.push('ellipsis')
+  for (let i = start; i <= end; i++) pages.push(i)
+  if (end < totalPages - 1) pages.push('ellipsis')
+  pages.push(totalPages)
+  return pages
+}
 
 /** Merge the fields a PATCH response shares with the list shape. */
 function toSummary(s: StorySummary | StoryDetail): StorySummary {
@@ -46,6 +84,7 @@ function toSummary(s: StorySummary | StoryDetail): StorySummary {
     hero_alt: s.hero_alt,
     featured: s.featured,
     status: s.status,
+    active: s.active,
     lat: s.lat,
     lng: s.lng,
     updated_at: s.updated_at,
@@ -53,23 +92,75 @@ function toSummary(s: StorySummary | StoryDetail): StorySummary {
 }
 
 export default function DeskStories() {
-  const { stats, refreshStats } = useDesk()
-  const [filter, setFilter] = useState<StatusFilter>('all')
-  const [qInput, setQInput] = useState('')
-  const q = useDebounced(qInput, 300)
+  const { stats, refreshStats, permissions } = useDesk()
+  const canEditStoryImages = permissions.can_edit_story_images
+  const [params, setParams] = useSearchParams()
+
+  const filter = (params.get('status') as StatusFilter | null) ?? 'all'
+  const paramQ = params.get('q') ?? ''
+  const page = Math.max(1, Number(params.get('page')) || 1)
+
+  const [qInput, setQInput] = useState(paramQ)
+  const debouncedQ = useDebounced(qInput, 300)
+
+  function update(next: Record<string, string | null>) {
+    setParams(
+      (prev) => {
+        const p = new URLSearchParams(prev)
+        for (const [k, v] of Object.entries(next)) {
+          if (v === null || v === '' || v === 'all') p.delete(k)
+          else p.set(k, v)
+        }
+        if (!('page' in next)) p.delete('page')
+        return p
+      },
+      { replace: true },
+    )
+  }
+
+  useEffect(() => {
+    if (debouncedQ !== paramQ) update({ q: debouncedQ })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedQ])
+
+  useEffect(() => {
+    setQInput(paramQ)
+  }, [paramQ])
 
   const [busyId, setBusyId] = useState<number | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [viewing, setViewing] = useState<StorySummary | null>(null)
-  const [confirming, setConfirming] = useState<{ story: StorySummary; next: StoryStatus } | null>(null)
+  const [confirming, setConfirming] = useState<
+    { story: StorySummary; next: StoryStatus } | { story: StorySummary; action: 'delete' } | null
+  >(null)
 
   const list = useFetch(
-    (signal) => api.stories({ status: filter === 'all' ? undefined : filter, q: q || undefined }, signal),
-    [filter, q],
+    (signal) =>
+      api.stories(
+        {
+          status: filter === 'all' ? undefined : filter,
+          q: paramQ || undefined,
+          page,
+          limit: PAGE_SIZE,
+        },
+        signal,
+      ),
+    [filter, paramQ, page],
   )
 
   const stories = list.data?.stories
+  const total = list.data?.total ?? 0
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  const safePage = Math.min(page, pages)
+  const from = total === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1
+  const to = Math.min(safePage * PAGE_SIZE, total)
   const counts = stats?.stories
+  const filtered = filter !== 'all' || paramQ !== ''
+
+  useEffect(() => {
+    if (list.data && page > pages) update({ page: String(pages) })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [list.data, page, pages])
 
   function replaceStory(next: StorySummary) {
     list.mutate((cur) =>
@@ -84,6 +175,19 @@ export default function DeskStories() {
         : cur,
     )
     setViewing((cur) => (cur && cur.id === next.id ? next : cur))
+  }
+
+  function removeStory(id: number) {
+    list.mutate((cur) =>
+      cur
+        ? {
+            ...cur,
+            total: Math.max(0, cur.total - 1),
+            stories: cur.stories.filter((s) => s.id !== id),
+          }
+        : cur,
+    )
+    setViewing((cur) => (cur && cur.id === id ? null : cur))
   }
 
   async function patchStory(story: StorySummary, patch: { status?: StoryStatus; featured?: boolean }) {
@@ -102,6 +206,22 @@ export default function DeskStories() {
     }
   }
 
+  async function deactivateStory(story: StorySummary) {
+    setBusyId(story.id)
+    setActionError(null)
+    try {
+      await api.deleteStory(story.id)
+      removeStory(story.id)
+      refreshStats()
+      return true
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Could not delete that story.')
+      return false
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   return (
     <>
       <PageHeader
@@ -110,7 +230,7 @@ export default function DeskStories() {
         description="Everything on the public site, and the drafts waiting behind it."
       />
 
-      <Tabs value={filter} onValueChange={(v) => setFilter(v as StatusFilter)}>
+      <Tabs value={filter} onValueChange={(v) => update({ status: v })}>
         <TabsList aria-label="Filter by status">
           {(
             [
@@ -148,8 +268,28 @@ export default function DeskStories() {
             </button>
           )}
         </div>
-        <p className="text-[12px] text-muted-foreground sm:ml-auto">
-          {list.data ? `${stories?.length ?? 0} ${stories?.length === 1 ? 'story' : 'stories'}` : '\u00a0'}
+        <AnimatePresence>
+          {filtered && (
+            <motion.div initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -6 }}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setQInput('')
+                  setParams({}, { replace: true })
+                }}
+              >
+                Clear filters
+              </Button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <p className="text-[12px] text-muted-foreground sm:ml-auto tabular-nums">
+          {list.data
+            ? total === 0
+              ? '0 stories'
+              : `Showing ${from}–${to} of ${total}`
+            : '\u00a0'}
         </p>
       </div>
 
@@ -185,11 +325,25 @@ export default function DeskStories() {
         ) : stories.length === 0 ? (
           <EmptyState
             icon={Newspaper}
-            title={q || filter !== 'all' ? 'No stories match' : 'No stories yet'}
+            title={filtered ? 'No stories match' : 'No stories yet'}
             description={
-              q || filter !== 'all'
+              filtered
                 ? 'Try another status or a different search term.'
                 : 'Stories you accept and publish will be managed here.'
+            }
+            action={
+              filtered ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setQInput('')
+                    setParams({}, { replace: true })
+                  }}
+                >
+                  Clear filters
+                </Button>
+              ) : undefined
             }
           />
         ) : (
@@ -246,8 +400,15 @@ export default function DeskStories() {
                         <Star className={cn(story.featured && 'fill-amber-400 text-amber-500')} />
                       )}
                     </Button>
-                    <Button variant="outline" size="sm" disabled={busy} onClick={() => setViewing(story)}>
-                      <Eye /> Details
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label="View story"
+                      title="View story"
+                      disabled={busy}
+                      onClick={() => setViewing(story)}
+                    >
+                      <Eye />
                     </Button>
                     <Button
                       variant={story.status === 'published' ? 'secondary' : 'default'}
@@ -259,6 +420,17 @@ export default function DeskStories() {
                     >
                       {story.status === 'published' ? 'Unpublish' : 'Publish'}
                     </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Delete story"
+                      title="Delete story"
+                      disabled={busy}
+                      className="text-muted-foreground hover:text-destructive"
+                      onClick={() => setConfirming({ story, action: 'delete' })}
+                    >
+                      <Trash2 />
+                    </Button>
                   </div>
                 </motion.li>
               )
@@ -267,17 +439,116 @@ export default function DeskStories() {
         )}
       </Card>
 
-      <StoryDialog
+      {list.data && total > 0 && (
+        <nav
+          aria-label="Stories pagination"
+          className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <p className="text-[12px] text-muted-foreground tabular-nums">
+            Page {safePage} of {pages}
+          </p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={safePage <= 1}
+              onClick={() => update({ page: String(safePage - 1) })}
+              aria-label="Previous page"
+            >
+              <ChevronLeft /> Previous
+            </Button>
+            {pages > 1 &&
+              pageNumbers(safePage, pages).map((n, i) =>
+                n === 'ellipsis' ? (
+                  <span
+                    key={`e-${i}`}
+                    className="px-1.5 text-[12px] text-muted-foreground"
+                    aria-hidden
+                  >
+                    …
+                  </span>
+                ) : (
+                  <Button
+                    key={n}
+                    variant={n === safePage ? 'default' : 'outline'}
+                    size="sm"
+                    className="min-w-8 px-2 tabular-nums"
+                    aria-label={`Page ${n}`}
+                    aria-current={n === safePage ? 'page' : undefined}
+                    onClick={() => update({ page: String(n) })}
+                  >
+                    {n}
+                  </Button>
+                ),
+              )}
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={safePage >= pages}
+              onClick={() => update({ page: String(safePage + 1) })}
+              aria-label="Next page"
+            >
+              Next <ChevronRight />
+            </Button>
+          </div>
+        </nav>
+      )}
+
+      <StoryViewSheet
         story={viewing}
         busy={viewing ? busyId === viewing.id : false}
+        canEditImage={canEditStoryImages}
         onClose={() => setViewing(null)}
         onToggleFeatured={(s) => void patchStory(s, { featured: !s.featured })}
         onChangeStatus={(s) => setConfirming({ story: s, next: s.status === 'published' ? 'draft' : 'published' })}
+        onUpdateImage={async (s, dataUrl) => {
+          setBusyId(s.id)
+          setActionError(null)
+          try {
+            const { story: updated } = await api.patchStory(s.id, { hero_image_data_url: dataUrl })
+            replaceStory(toSummary(updated))
+            refreshStats()
+          } catch (err) {
+            setActionError(err instanceof Error ? err.message : 'Could not update the story image.')
+            throw err
+          } finally {
+            setBusyId(null)
+          }
+        }}
       />
 
       <Dialog open={confirming !== null} onOpenChange={(open) => !open && setConfirming(null)}>
         <DialogContent className="max-w-md">
-          {confirming && (
+          {confirming && 'action' in confirming && confirming.action === 'delete' ? (
+            <>
+              <DialogHeader>
+                <DialogTitle>Delete this story?</DialogTitle>
+                <DialogDescription>
+                  It will be deactivated and removed from the public site. Linked nominations can draft and publish
+                  again.
+                </DialogDescription>
+              </DialogHeader>
+              <p className="rounded-lg border border-border bg-background px-4 py-3 font-serif text-[17px] leading-snug">
+                {confirming.story.title}
+              </p>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setConfirming(null)}>
+                  Cancel
+                </Button>
+                <Button
+                  variant="destructive"
+                  disabled={busyId === confirming.story.id}
+                  onClick={async () => {
+                    const ok = await deactivateStory(confirming.story)
+                    if (ok) setConfirming(null)
+                  }}
+                >
+                  {busyId === confirming.story.id && <Loader2 className="animate-spin" />}
+                  Delete story
+                </Button>
+              </DialogFooter>
+            </>
+          ) : confirming && 'next' in confirming ? (
             <>
               <DialogHeader>
                 <DialogTitle>
@@ -309,30 +580,43 @@ export default function DeskStories() {
                 </Button>
               </DialogFooter>
             </>
-          )}
+          ) : null}
         </DialogContent>
       </Dialog>
     </>
   )
 }
 
-interface StoryDialogProps {
+interface StoryViewSheetProps {
   story: StorySummary | null
   busy: boolean
+  canEditImage?: boolean
   onClose: () => void
   onToggleFeatured: (story: StorySummary) => void
   onChangeStatus: (story: StorySummary) => void
+  onUpdateImage?: (story: StorySummary, dataUrl: string) => Promise<void>
 }
 
-function StoryDialog({ story, busy, onClose, onToggleFeatured, onChangeStatus }: StoryDialogProps) {
+function StoryViewSheet({
+  story,
+  busy,
+  canEditImage = false,
+  onClose,
+  onToggleFeatured,
+  onChangeStatus,
+  onUpdateImage,
+}: StoryViewSheetProps) {
   const [detail, setDetail] = useState<StoryDetail | null>(null)
   const [loading, setLoading] = useState(false)
+  const [imageError, setImageError] = useState<string | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
   const id = story?.id
 
   useEffect(() => {
     if (id === undefined) return
     const controller = new AbortController()
     setDetail(null)
+    setImageError(null)
     setLoading(true)
     api
       .story(id, controller.signal)
@@ -344,13 +628,26 @@ function StoryDialog({ story, busy, onClose, onToggleFeatured, onChangeStatus }:
     return () => controller.abort()
   }, [id])
 
+  async function onPickImage(file: File | null) {
+    if (!file || !story || !onUpdateImage) return
+    setImageError(null)
+    try {
+      const dataUrl = await fileToStoryImageDataUrl(file)
+      await onUpdateImage(story, dataUrl)
+      const res = await api.story(story.id)
+      setDetail(res.story)
+    } catch (err) {
+      setImageError(err instanceof Error ? err.message : 'Could not update image')
+    }
+  }
+
   return (
-    <Dialog open={story !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-2xl">
+    <Sheet open={story !== null} onOpenChange={(open) => !open && onClose()}>
+      <SheetContent side="right" className="sm:max-w-xl">
         {story && (
           <>
-            <DialogHeader>
-              <div className="mb-1 flex items-center gap-2.5">
+            <SheetHeader>
+              <div className="mb-1 flex flex-wrap items-center gap-2.5">
                 <StoryStatusBadge status={story.status} />
                 {story.featured && (
                   <Badge variant="outline" className="gap-1">
@@ -358,8 +655,8 @@ function StoryDialog({ story, busy, onClose, onToggleFeatured, onChangeStatus }:
                   </Badge>
                 )}
               </div>
-              <DialogTitle>{story.title}</DialogTitle>
-              <DialogDescription>
+              <SheetTitle>{story.title}</SheetTitle>
+              <SheetDescription>
                 {story.theme}
                 <span className="px-1.5 text-border-strong">/</span>
                 {story.country}
@@ -369,46 +666,103 @@ function StoryDialog({ story, busy, onClose, onToggleFeatured, onChangeStatus }:
                     {story.year_label}
                   </>
                 )}
-              </DialogDescription>
-            </DialogHeader>
+              </SheetDescription>
+            </SheetHeader>
 
-            {story.lede && <p className="font-serif text-[1.15rem] leading-relaxed text-foreground/90">{story.lede}</p>}
-
-            {story.impact_summary && (
-              <div>
-                <p className="eyebrow mb-2">Impact</p>
-                <p className="text-[14px] leading-relaxed text-foreground/85">{story.impact_summary}</p>
-              </div>
-            )}
-
-            <Separator />
-
-            {loading && !detail ? (
-              <div className="grid grid-cols-2 gap-4">
-                {Array.from({ length: 6 }).map((_, i) => (
-                  <Skeleton key={i} className="h-9" />
-                ))}
-              </div>
-            ) : detail ? (
-              <dl className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2">
-                {detail.facts
-                  .filter((f) => f.value)
-                  .map((f) => (
-                    <div key={f.label}>
-                      <dt className="text-[12px] text-muted-foreground">{f.label}</dt>
-                      <dd className="mt-0.5 text-[13px]">{f.value}</dd>
-                    </div>
-                  ))}
-                {detail.byline && (
-                  <div>
-                    <dt className="text-[12px] text-muted-foreground">Byline</dt>
-                    <dd className="mt-0.5 text-[13px]">{detail.byline}</dd>
-                  </div>
+            <SheetBody className="space-y-5">
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={(e) => {
+                  void onPickImage(e.target.files?.[0] ?? null)
+                  e.target.value = ''
+                }}
+              />
+              <figure className="overflow-hidden rounded-lg border border-border">
+                {canEditImage ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => fileRef.current?.click()}
+                    className="group relative block w-full text-left outline-none transition-opacity disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-ring/30"
+                    aria-label="Change hero image"
+                    title="Click to change image"
+                  >
+                    <StoryImage
+                      src={detail?.hero_image ?? story.hero_image}
+                      alt={detail?.hero_alt ?? story.hero_alt ?? story.title}
+                      fallbackKey={story.slug || story.id}
+                      className="rounded-none"
+                    />
+                    <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-ink-950/0 transition-colors group-hover:bg-ink-950/35">
+                      <span className="inline-flex items-center gap-1.5 rounded-md bg-card/95 px-2.5 py-1.5 text-[12px] font-medium text-foreground opacity-0 shadow-paper transition-opacity group-hover:opacity-100">
+                        {busy ? <Loader2 className="size-3.5 animate-spin" /> : <ImagePlus className="size-3.5" />}
+                        Change image
+                      </span>
+                    </span>
+                  </button>
+                ) : (
+                  <StoryImage
+                    src={detail?.hero_image ?? story.hero_image}
+                    alt={detail?.hero_alt ?? story.hero_alt ?? story.title}
+                    fallbackKey={story.slug || story.id}
+                    className="rounded-none"
+                  />
                 )}
-              </dl>
-            ) : null}
+                {(detail?.hero_caption || detail?.hero_alt || story.hero_alt) && (
+                  <figcaption className="border-t border-border bg-background/60 px-3 py-2 text-[12px] text-muted-foreground">
+                    {detail?.hero_caption || detail?.hero_alt || story.hero_alt}
+                  </figcaption>
+                )}
+              </figure>
+              {imageError && (
+                <p role="alert" className="text-[12px] text-destructive">
+                  {imageError}
+                </p>
+              )}
 
-            <DialogFooter className="items-center sm:justify-between">
+              {story.lede && (
+                <p className="font-serif text-[1.15rem] leading-relaxed text-foreground/90">{story.lede}</p>
+              )}
+
+              {story.impact_summary && (
+                <div>
+                  <p className="eyebrow mb-2">Impact</p>
+                  <p className="text-[14px] leading-relaxed text-foreground/85">{story.impact_summary}</p>
+                </div>
+              )}
+
+              <Separator />
+
+              {loading && !detail ? (
+                <div className="grid grid-cols-2 gap-4">
+                  {Array.from({ length: 6 }).map((_, i) => (
+                    <Skeleton key={i} className="h-9" />
+                  ))}
+                </div>
+              ) : detail ? (
+                <dl className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2">
+                  {detail.facts
+                    .filter((f) => f.value)
+                    .map((f) => (
+                      <div key={f.label}>
+                        <dt className="text-[12px] text-muted-foreground">{f.label}</dt>
+                        <dd className="mt-0.5 text-[13px]">{f.value}</dd>
+                      </div>
+                    ))}
+                  {detail.byline && (
+                    <div>
+                      <dt className="text-[12px] text-muted-foreground">Byline</dt>
+                      <dd className="mt-0.5 text-[13px]">{detail.byline}</dd>
+                    </div>
+                  )}
+                </dl>
+              ) : null}
+            </SheetBody>
+
+            <div className="flex flex-col gap-3 border-t border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
               <a
                 href={`/stories/${story.slug}`}
                 target="_blank"
@@ -431,10 +785,10 @@ function StoryDialog({ story, busy, onClose, onToggleFeatured, onChangeStatus }:
                   {story.status === 'published' ? 'Unpublish' : 'Publish'}
                 </Button>
               </div>
-            </DialogFooter>
+            </div>
           </>
         )}
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   )
 }

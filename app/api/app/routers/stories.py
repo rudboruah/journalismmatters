@@ -8,9 +8,10 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field, field_validator
 
 from app.core.constants import slugify
-from app.core.deps import require_page, require_roles
+from app.core.deps import require_auth, require_page, require_roles
 from app.core.errors import HttpError
 from app.db.database import get_db, row_to_dict, rows_to_dicts
+from app.services.story_images import delete_story_image_file, save_story_image_from_data_url
 
 router = APIRouter(tags=["stories"])
 
@@ -52,6 +53,7 @@ def to_summary(row: dict[str, Any]) -> dict[str, Any]:
         "hero_alt": row["hero_alt"],
         "featured": bool(row["featured"]),
         "status": row["status"],
+        "active": bool(row.get("active", 1)),
         "lat": row["lat"],
         "lng": row["lng"],
         "updated_at": row["updated_at"],
@@ -104,7 +106,7 @@ def list_stories(
     featured: str | None = None,
     sort: str | None = Query(default=None, pattern="^(recent|oldest|country)$"),
 ):
-    where = ["status = 'published'"]
+    where = ["status = 'published'", "COALESCE(active, 1) = 1"]
     params: list[Any] = []
     if not _is_all(theme):
         where.append("(theme = ? COLLATE NOCASE OR lower(replace(theme, ' ', '-')) = lower(?))")
@@ -158,7 +160,11 @@ def get_story(slug: str):
     with get_db() as conn:
         row = row_to_dict(
             conn.execute(
-                "SELECT * FROM stories WHERE slug = ? AND status = 'published'", (slug,)
+                """
+                SELECT * FROM stories
+                WHERE slug = ? AND status = 'published' AND COALESCE(active, 1) = 1
+                """,
+                (slug,),
             ).fetchone()
         )
         if not row:
@@ -167,7 +173,7 @@ def get_story(slug: str):
             conn.execute(
                 """
                 SELECT * FROM stories
-                WHERE status = 'published' AND id != ?
+                WHERE status = 'published' AND COALESCE(active, 1) = 1 AND id != ?
                 ORDER BY CAST(substr(year_label, 1, 4) AS INTEGER) DESC, id DESC LIMIT 3
                 """,
                 (row["id"],),
@@ -183,7 +189,9 @@ def themes():
             conn.execute(
                 """
                 SELECT t.id, t.name, t.slug,
-                       (SELECT COUNT(*) FROM stories s WHERE s.theme = t.name AND s.status = 'published') AS story_count
+                       (SELECT COUNT(*) FROM stories s
+                        WHERE s.theme = t.name AND s.status = 'published' AND COALESCE(s.active, 1) = 1
+                       ) AS story_count
                 FROM themes t ORDER BY t.id
                 """
             ).fetchall()
@@ -196,23 +204,43 @@ desk_dep = [Depends(require_roles("admin", "editor")), Depends(require_page("sto
 
 
 @router.get("/desk/stories", dependencies=desk_dep)
-def desk_list_stories(status: str | None = None, q: str | None = None):
+def desk_list_stories(
+    status: str | None = None,
+    q: str | None = None,
+    page: int = Query(default=1, ge=1),
+    limit: int = Query(default=50, ge=1, le=200),
+):
     where: list[str] = []
     params: list[Any] = []
-    if status in ("published", "draft"):
+    if status == "inactive":
+        where.append("COALESCE(active, 1) = 0")
+    elif status in ("published", "draft"):
         where.append("status = ?")
+        where.append("COALESCE(active, 1) = 1")
         params.append(status)
+    else:
+        where.append("COALESCE(active, 1) = 1")
     if q:
         like = f"%{escape_like(q)}%"
-        where.append("(title LIKE ? ESCAPE '\\' OR outlet LIKE ? ESCAPE '\\' OR country LIKE ? ESCAPE '\\')")
-        params.extend([like, like, like])
-    sql = "SELECT * FROM stories"
-    if where:
-        sql += " WHERE " + " AND ".join(where)
-    sql += " ORDER BY updated_at DESC, id DESC"
+        where.append(
+            "(title LIKE ? ESCAPE '\\' OR slug LIKE ? ESCAPE '\\' OR outlet LIKE ? ESCAPE '\\' OR country LIKE ? ESCAPE '\\')"
+        )
+        params.extend([like, like, like, like])
+    where_sql = f"WHERE {' AND '.join(where)}" if where else ""
     with get_db() as conn:
-        rows = rows_to_dicts(conn.execute(sql, params).fetchall())
-    return {"total": len(rows), "stories": [to_summary(r) for r in rows]}
+        total = conn.execute(f"SELECT COUNT(*) AS c FROM stories {where_sql}", params).fetchone()["c"]
+        rows = rows_to_dicts(
+            conn.execute(
+                f"SELECT * FROM stories {where_sql} ORDER BY updated_at DESC, id DESC LIMIT ? OFFSET ?",
+                [*params, limit, (page - 1) * limit],
+            ).fetchall()
+        )
+    return {
+        "total": total,
+        "page": page,
+        "limit": limit,
+        "stories": [to_summary(r) for r in rows],
+    }
 
 
 @router.get("/desk/stories/{story_id}", dependencies=desk_dep)
@@ -271,6 +299,8 @@ class PatchStoryBody(BaseModel):
     hero_image: str | None = None
     hero_alt: str | None = None
     hero_caption: str | None = None
+    # Admin-only: data-URL upload. Null clears a previously uploaded hero.
+    hero_image_data_url: str | None = Field(default=None, max_length=3_500_000)
     bearing_witness: list[str] | None = None
     what_changed: list[dict[str, str]] | None = None
     what_changed_note: str | None = None
@@ -290,17 +320,31 @@ class PatchStoryBody(BaseModel):
 
 
 JSON_FIELDS = {"bearing_witness", "what_changed", "why_it_mattered"}
+IMAGE_FIELDS = {"hero_image", "hero_alt", "hero_caption", "hero_image_data_url"}
 
 
 @router.patch("/desk/stories/{story_id}", dependencies=desk_dep)
-def desk_patch_story(story_id: int, body: PatchStoryBody):
-    patch = body.model_dump(exclude_unset=True)
-    if not patch:
+def desk_patch_story(
+    story_id: int,
+    body: PatchStoryBody,
+    user: Annotated[dict, Depends(require_auth)],
+):
+    raw = body.model_dump(exclude_unset=True)
+    if not raw:
         raise HttpError(400, "No fields to update")
+    if IMAGE_FIELDS & raw.keys() and user.get("role") != "admin":
+        raise HttpError(403, "Only admins can change story images")
+
+    patch = dict(raw)
+    image_upload_set = "hero_image_data_url" in patch
+    data_url = patch.pop("hero_image_data_url", None) if image_upload_set else None
+
     if "featured" in patch:
         patch["featured"] = 1 if patch["featured"] else 0
+
     with get_db() as conn:
-        if not conn.execute("SELECT id FROM stories WHERE id = ?", (story_id,)).fetchone():
+        existing = row_to_dict(conn.execute("SELECT * FROM stories WHERE id = ?", (story_id,)).fetchone())
+        if not existing:
             raise HttpError(404, "Story not found")
         if "theme" in patch and not conn.execute(
             "SELECT 1 FROM themes WHERE name = ?", (patch["theme"],)
@@ -312,6 +356,23 @@ def desk_patch_story(story_id: int, body: PatchStoryBody):
             ).fetchone()
             if clash:
                 raise HttpError(409, "Another story already uses that slug")
+
+        if image_upload_set:
+            old_url = existing.get("hero_image") or ""
+            if data_url is None:
+                delete_story_image_file(old_url)
+                patch["hero_image"] = ""
+            else:
+                try:
+                    saved = save_story_image_from_data_url(story_id, data_url)
+                except ValueError as err:
+                    raise HttpError(400, "Validation failed", {"hero_image_data_url": str(err)}) from err
+                delete_story_image_file(old_url)
+                patch["hero_image"] = saved
+
+        if not patch:
+            raise HttpError(400, "No fields to update")
+
         sets = []
         values: list[Any] = []
         for k, v in patch.items():
@@ -324,3 +385,43 @@ def desk_patch_story(story_id: int, body: PatchStoryBody):
         )
         row = row_to_dict(conn.execute("SELECT * FROM stories WHERE id = ?", (story_id,)).fetchone())
     return {"story": to_detail(row)}
+
+
+@router.delete("/desk/stories/{story_id}", dependencies=desk_dep)
+def desk_deactivate_story(story_id: int):
+    """Soft-delete: deactivate the story, unpublish it, and free linked submissions for a new draft."""
+    with get_db() as conn:
+        row = row_to_dict(conn.execute("SELECT * FROM stories WHERE id = ?", (story_id,)).fetchone())
+        if not row:
+            raise HttpError(404, "Story not found")
+        if not row.get("active", 1):
+            return {"story": to_detail(row), "already_inactive": True}
+
+        linked = rows_to_dicts(
+            conn.execute(
+                "SELECT id FROM submissions WHERE draft_story_id = ?",
+                (story_id,),
+            ).fetchall()
+        )
+        conn.execute(
+            """
+            UPDATE stories
+            SET active = 0, status = 'draft', featured = 0, updated_at = datetime('now')
+            WHERE id = ?
+            """,
+            (story_id,),
+        )
+        conn.execute(
+            "UPDATE submissions SET draft_story_id = NULL, updated_at = datetime('now') WHERE draft_story_id = ?",
+            (story_id,),
+        )
+        for sub in linked:
+            conn.execute(
+                "INSERT INTO submission_notes (submission_id, user_id, body) VALUES (?, NULL, ?)",
+                (
+                    sub["id"],
+                    f"Public story #{story_id} deactivated. A new draft can be generated from this nomination.",
+                ),
+            )
+        row = row_to_dict(conn.execute("SELECT * FROM stories WHERE id = ?", (story_id,)).fetchone())
+    return {"story": to_detail(row), "already_inactive": False}

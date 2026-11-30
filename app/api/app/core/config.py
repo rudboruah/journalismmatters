@@ -21,15 +21,8 @@ class Settings(BaseSettings):
     database_path: str = ""
     redis_url: str = "redis://127.0.0.1:6379/0"
 
+    # Master admin email only — name/password and other desk users live in SQLite.
     admin_email: str | None = None
-    admin_name: str = "Desk Administrator"
-    admin_password: str | None = None
-    editor_email: str | None = None
-    editor_name: str = "Editorial Reviewer"
-    editor_password: str | None = None
-    contributor_email: str = "contributor@journalismmatters.world"
-    contributor_name: str = "Desk Contributor"
-    contributor_password: str = "ChangeMeContributor!"
 
     llm_provider: str = "deepseek"
     openai_api_key: str = ""
@@ -44,6 +37,23 @@ class Settings(BaseSettings):
     youtube_api_key: str = ""
     research_max_mentions: int = 8
     research_max_videos: int = 5
+
+    # Apify social scrapers (same tokens as deepsys-meet LinkedIn / X actors)
+    apify_api_token_linkedin: str = ""
+    apify_api_token_x: str = ""
+
+    # SMTP (same shape as deepsys-meet EmailService / Spacemail)
+    email_enabled: bool = False
+    email_server: str = ""
+    email_server_port: int = 465
+    email_username: str = ""
+    email_password: str = ""
+    email_from: str = ""
+    email_from_name: str = "Journalism Matters"
+    # Comma-separated desk inboxes for new-nomination alerts
+    desk_notify_emails: str = ""
+    # Compat alias used in deepsys-meet .env copies
+    support_admin_emails: str = ""
 
     @property
     def is_production(self) -> bool:

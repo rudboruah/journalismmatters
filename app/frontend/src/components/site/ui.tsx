@@ -1,5 +1,6 @@
 import type { ElementType, HTMLAttributes, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 export const ACCENT = '#B23A1E'
@@ -88,16 +89,14 @@ export function PrimaryButton({
   accent?: boolean
 }) {
   return (
-    <Link
-      to={to}
-      className={cn(
-        'inline-block rounded-[4px] px-[22px] py-[14px] font-medium text-white no-underline',
-        accent ? 'bg-[#B23A1E]' : 'bg-[#1A1A1A]',
-        className,
-      )}
+    <Button
+      asChild
+      size="lg"
+      variant={accent ? 'accent' : 'default'}
+      className={cn('rounded-[4px] px-[22px]', className)}
     >
-      {children}
-    </Link>
+      <Link to={to}>{children}</Link>
+    </Button>
   )
 }
 
@@ -112,17 +111,20 @@ export function OutlineButton({
   children: ReactNode
   className?: string
 }) {
-  const cls = cn('inline-block rounded-[4px] border border-[#1A1A1A] px-[22px] py-[13px] font-medium no-underline', className)
-  if (to)
+  const cls = cn('rounded-[4px] border-[#1A1A1A]', className)
+  if (to) {
     return (
-      <Link to={to} className={cls}>
-        {children}
-      </Link>
+      <Button asChild size="lg" variant="outline" className={cls}>
+        <Link to={to}>{children}</Link>
+      </Button>
     )
+  }
   return (
-    <a href={href} className={cls} target="_blank" rel="noreferrer">
-      {children}
-    </a>
+    <Button asChild size="lg" variant="outline" className={cls}>
+      <a href={href} target="_blank" rel="noreferrer">
+        {children}
+      </a>
+    </Button>
   )
 }
 

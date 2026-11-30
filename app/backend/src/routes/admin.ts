@@ -10,6 +10,7 @@ import {
   type DeskPageKey,
   type UserRole,
 } from '../db';
+import { env } from '../env';
 import {
   isAdmin,
   loadAuthUser,
@@ -146,6 +147,11 @@ const patchUserSchema = z
   })
   .refine((v) => Object.keys(v).length > 0, { message: 'No changes provided' });
 
+function isMasterAdminEmail(email: string | undefined | null): boolean {
+  const master = (env.adminEmail || '').trim().toLowerCase();
+  return Boolean(master) && (email || '').trim().toLowerCase() === master;
+}
+
 router.patch('/desk/admin/users/:id', (req, res) => {
   const id = parseId(req.params.id);
   const target = loadAuthUser(id);
@@ -153,6 +159,7 @@ router.patch('/desk/admin/users/:id', (req, res) => {
 
   const patch = parse(patchUserSchema, req.body);
   const actorId = req.user!.id;
+  const master = isMasterAdminEmail(target.email);
 
   // Protect the acting admin from locking themselves out.
   if (id === actorId) {
@@ -161,6 +168,18 @@ router.patch('/desk/admin/users/:id', (req, res) => {
     }
     if (patch.active === false) {
       throw new HttpError(400, 'You cannot deactivate your own account');
+    }
+  }
+
+  if (master) {
+    if (patch.role && patch.role !== 'admin') {
+      throw new HttpError(400, 'The master admin account cannot be demoted');
+    }
+    if (patch.active === false) {
+      throw new HttpError(400, 'The master admin account cannot be deactivated');
+    }
+    if (patch.email && patch.email.toLowerCase() !== target.email.toLowerCase()) {
+      throw new HttpError(400, 'The master admin email is fixed by ADMIN_EMAIL');
     }
   }
 
@@ -247,6 +266,9 @@ router.delete('/desk/admin/users/:id', (req, res) => {
   const target = loadAuthUser(id);
   if (!target) throw new HttpError(404, 'User not found');
   if (id === req.user!.id) throw new HttpError(400, 'You cannot delete your own account');
+  if (isMasterAdminEmail(target.email)) {
+    throw new HttpError(400, 'The master admin account cannot be deleted');
+  }
 
   if (target.role === 'admin' && target.active) {
     const activeAdmins = db

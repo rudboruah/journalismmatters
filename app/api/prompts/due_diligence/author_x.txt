@@ -1,0 +1,34 @@
+Analyse this X/Twitter profile for the AUTHOR of a nominated public-interest story.
+
+PERSON
+- Name (as submitted): {person_name}
+- Role on nomination: author
+- X/Twitter URL or handle: {profile_url}
+
+STORY CONTEXT
+- Title: {story_title}
+- Outlet: {outlet}
+- Country: {country}
+- Theme: {theme}
+- Claimed case type: {claimed_case_type}
+
+X/TWITTER PROFILE TEXT
+{profile_data}
+
+Return JSON with this exact shape (arrays of short strings; no invented facts):
+{
+  "subject_role": "author",
+  "platform": "x",
+  "identity_confidence": 0.0,
+  "summary": "2-4 sentence editorial capsule of who this account appears to be.",
+  "headline_or_bio": "bio if present, else empty string",
+  "current_affiliation": "employer/outlet if mentioned, else empty string",
+  "beat_or_expertise": ["topics or beats visible in bio/posts"],
+  "credibility_signals": ["verified status, professional tone, prior coverage links, …"],
+  "alignment_with_story": ["how activity supports or weakens authorship of this story"],
+  "conflict_or_risk_flags": ["sockpuppet risk, activism/PR conflicts, sparse history, …"],
+  "follow_up_questions": ["questions an editor should ask"],
+  "missing_from_profile": ["what we still cannot verify from X alone"]
+}
+
+identity_confidence is 0.0–1.0 for whether this account likely belongs to the named author.

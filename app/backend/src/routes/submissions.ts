@@ -428,8 +428,7 @@ router.post('/desk/submissions/:id/seal', requireRole('admin', 'editor'), (req, 
   if (existing.sealed_at) throw new HttpError(409, 'This submission is already sealed');
 
   const data = parse(sealSchema, req.body);
-  const nextStatus =
-    existing.status === 'published' || existing.status === 'rejected' ? existing.status : 'accepted';
+  const nextStatus = existing.status === 'rejected' ? existing.status : 'accepted';
 
   db.prepare(
     `UPDATE submissions SET

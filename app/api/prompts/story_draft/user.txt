@@ -1,0 +1,60 @@
+Draft a Journalism Matters public case story from this verified nomination.
+
+ALLOWED THEMES (pick exactly one):
+{allowed_themes}
+
+EXAMPLE STORIES (style, length, and structure only — do not reuse their facts):
+{example_stories}
+
+NOMINATION
+- Title: {story_title}
+- URL: {story_url}
+- Outlet: {outlet}
+- Country: {country}
+- Theme (claimed): {theme}
+- Published: {published_label}
+- Author/byline: {author_name}
+- Claimed case type: {claimed_case_type}
+- Editor case type: {editor_case_type}
+- Bearing witness claim: {witness_summary}
+- Impact claim: {impact_summary}
+- Evidence URLs: {evidence_urls}
+- Nominator notes: {notes}
+
+DESK AI ASSESSMENT (may be incomplete; do not invent beyond it)
+{ai_analysis}
+
+RESEARCH ARTIFACTS (prefer these when they support claims)
+{research_artifacts}
+
+Return JSON with exactly these keys:
+{
+  "title": "Story title in JM style (can refine the nomination title; keep it specific and human)",
+  "lede": "1–2 sentences only. What was documented and why it matters. No padding.",
+  "theme": "one allowed theme",
+  "country": "country name",
+  "region": "Europe | North America | Latin America | Africa | Asia | Middle East | Oceania | Global",
+  "year_label": "year or short range, e.g. 2024 or 2025–26",
+  "outlet": "outlet name",
+  "outlet_type": "short type line, e.g. Nonprofit investigative newsroom",
+  "published_label": "human published date if known, else empty string",
+  "method": "short methods line if known from materials, else empty string",
+  "impact_type": "short impact types joined with · , e.g. Policy reform · Criminal investigation",
+  "impact_summary": "ONE tight sentence of concrete outcome(s). No duplication of lede.",
+  "byline": "Reporting by …",
+  "bearing_witness": ["2–4 short paragraphs. Each is a distinct beat of what the journalism put on the record. No repeating the same claim."],
+  "what_changed": [{"title": "Short outcome title.","text": "One or two sentences of evidence-backed change."}],
+  "what_changed_note": "Optional caution/status note (ongoing cases, awards). Empty if nothing to add.",
+  "why_it_mattered": ["1–3 short paragraphs on civic significance. Do not restate what_changed."],
+  "quote_text": "Only a real quote from the materials. Empty string if none.",
+  "quote_attribution": "Name, role — empty if no quote",
+  "newsroom_today": "At most 2 short sentences about the newsroom if supported. Else empty string.",
+  "original_url": "canonical story URL",
+  "secondary_link_label": "label for best supporting evidence link, or empty",
+  "secondary_link_url": "URL or empty",
+  "support_label": "empty unless a clear support/donate link exists in materials",
+  "support_url": "empty unless present"
+}
+
+Length budget: keep the whole JSON lean. Prefer the example-story density — focused, not encyclopedic.
+Explicitly: do not duplicate wording across fields; keep the same flow and style as the examples above.

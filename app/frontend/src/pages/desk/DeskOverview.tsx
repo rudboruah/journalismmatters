@@ -26,13 +26,13 @@ const item: Variants = {
   show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] } },
 }
 
+/** Editorial ink scale — matches public JM palette. */
 const PIPELINE_COLORS: Record<SubmissionStatus, string> = {
-  new: 'bg-amber-400',
-  in_review: 'bg-blue-500',
-  needs_info: 'bg-orange-500',
-  accepted: 'bg-green-600',
-  rejected: 'bg-zinc-400',
-  published: 'bg-accent',
+  new: 'bg-border-strong',
+  in_review: 'bg-ink-400',
+  needs_info: 'bg-ink-600',
+  accepted: 'bg-ink-800',
+  rejected: 'bg-ink-200',
 }
 
 function greeting(): string {
@@ -128,18 +128,20 @@ function Pipeline({ stats }: { stats: DeskStats }) {
           )}
       </div>
 
-      <ul className="mt-5 grid grid-cols-2 gap-x-6 gap-y-2.5">
+      <ul className="mt-5 space-y-1">
         {SUBMISSION_STATUSES.map((s) => (
           <li key={s}>
             <Link
               to={`/desk/submissions?status=${s}`}
-              className="flex items-center justify-between rounded-md py-0.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground"
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-md px-1 py-1.5 text-[13px] text-muted-foreground transition-colors hover:bg-hover hover:text-foreground"
             >
-              <span className="flex items-center gap-2">
-                <span className={cn('size-2 rounded-full', PIPELINE_COLORS[s])} />
-                {STATUS_LABELS[s]}
+              <span className="flex min-w-0 items-center gap-2.5">
+                <span className={cn('size-2 shrink-0 rounded-full', PIPELINE_COLORS[s])} />
+                <span className="truncate">{STATUS_LABELS[s]}</span>
               </span>
-              <span className="tabular-nums text-foreground">{by_status[s]}</span>
+              <span className="min-w-[1.5rem] text-right tabular-nums text-foreground">
+                {by_status[s]}
+              </span>
             </Link>
           </li>
         ))}
@@ -162,9 +164,11 @@ function Attention({ stats }: { stats: DeskStats }) {
           <li key={r.label}>
             <Link
               to={r.to}
-              className="group flex items-center justify-between py-3 text-[13px] transition-colors hover:text-foreground"
+              className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 text-[13px] transition-colors hover:text-foreground"
             >
-              <span className="text-muted-foreground group-hover:text-foreground">{r.label}</span>
+              <span className="min-w-0 truncate text-muted-foreground group-hover:text-foreground">
+                {r.label}
+              </span>
               <span className="flex items-center gap-2 font-serif text-lg tabular-nums">
                 {r.value}
                 <ArrowRight className="size-3.5 -translate-x-1 text-muted-foreground opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100" />
@@ -207,7 +211,7 @@ function RecentSubmissions({ stats }: { stats: DeskStats }) {
               transition={{ delay: 0.25 + i * 0.05, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
             >
               <Link
-                to={`/desk/submissions/${s.id}`}
+                to={`/desk/submissions/${s.uuid || s.id}`}
                 className="group flex items-center gap-5 px-6 py-4 transition-colors hover:bg-hover"
               >
                 <div className="min-w-0 flex-1">
@@ -274,7 +278,7 @@ export default function DeskOverview() {
               <StatCardSkeleton key={i} />
             ))}
           </div>
-          <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(16rem,1fr)]">
             <Skeleton className="h-96 rounded-xl" />
             <Skeleton className="h-96 rounded-xl" />
           </div>
@@ -309,11 +313,11 @@ export default function DeskOverview() {
             <StatCard label="Subscribers" value={stats.newsletter_subscribers} hint="On the newsletter list" />
           </div>
 
-          <div className="grid items-start gap-6 lg:grid-cols-[1.6fr_1fr]">
-            <motion.div variants={item}>
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(16rem,1fr)]">
+            <motion.div variants={item} className="min-w-0">
               <RecentSubmissions stats={stats} />
             </motion.div>
-            <div className="space-y-6">
+            <div className="min-w-0 space-y-6">
               <motion.div variants={item}>
                 <Pipeline stats={stats} />
               </motion.div>

@@ -23,6 +23,7 @@ export interface UserPermissions {
   can_manage_users: boolean;
   can_edit_submissions: boolean;
   can_edit_stories: boolean;
+  can_edit_story_images: boolean;
 }
 
 declare module 'express-serve-static-core' {
@@ -68,6 +69,7 @@ export function permissionsForUser(user: Pick<AuthUser, 'role'>): UserPermission
     can_manage_users: user.role === 'admin' && pageSet.has('admin'),
     can_edit_submissions: user.role === 'admin' || user.role === 'editor',
     can_edit_stories: (user.role === 'admin' || user.role === 'editor') && pageSet.has('stories'),
+    can_edit_story_images: user.role === 'admin' && pageSet.has('stories'),
   };
 }
 

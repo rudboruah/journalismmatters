@@ -23,6 +23,7 @@ async def lifespan(_app: FastAPI):
     settings = get_settings()
     settings.uploads_dir.mkdir(parents=True, exist_ok=True)
     (settings.uploads_dir / "avatars").mkdir(parents=True, exist_ok=True)
+    (settings.uploads_dir / "stories").mkdir(parents=True, exist_ok=True)
     seed_all()
     print(f"[api] SQLite → {settings.db_path}")
     yield

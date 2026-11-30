@@ -17,4 +17,5 @@ def get_queue() -> Queue:
 
 
 def enqueue(func, *args) -> None:
-    get_queue().enqueue(func, *args, job_timeout=300)
+    # Link fetch + mentions + Apify diligence + LLM briefing can exceed 5 minutes.
+    get_queue().enqueue(func, *args, job_timeout=900)

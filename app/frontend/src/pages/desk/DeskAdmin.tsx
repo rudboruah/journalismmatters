@@ -302,7 +302,7 @@ export default function DeskAdmin() {
               </CardTitle>
               <CardDescription>
                 {accessQuery.data?.notes?.admin ??
-                  'Admin always has every page. Editors and contributors can be limited.'}
+                  'Admin always has every page. Editors and contributors can be limited. Only admins can revise nomination fields.'}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
@@ -356,6 +356,23 @@ export default function DeskAdmin() {
                       ))}
                     </tbody>
                   </table>
+                </div>
+              )}
+
+              {accessQuery.data?.capabilities && (
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {(Object.keys(ROLE_LABELS) as UserRole[]).map((role) => (
+                    <div key={role} className="rounded-lg border border-border bg-muted/20 px-3 py-3">
+                      <p className="text-[12px] font-medium">{ROLE_LABELS[role]}</p>
+                      <ul className="mt-2 space-y-1.5">
+                        {(accessQuery.data?.capabilities?.[role] ?? []).map((cap) => (
+                          <li key={cap} className="text-[11px] leading-snug text-muted-foreground">
+                            {cap}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
                 </div>
               )}
 

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import type { StorySummary } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import MockImage from './MockImage'
+import StoryImage from './StoryImage'
 
 export const storyMeta = (s: Pick<StorySummary, 'outlet' | 'country' | 'year_label'>) =>
   [s.outlet, s.country, s.year_label].filter(Boolean).join(' · ')
@@ -29,15 +29,11 @@ export default function StoryCard({
   if (variant === 'image') {
     return (
       <Link to={`/stories/${story.slug}`} className="group flex flex-col gap-3 no-underline">
-        {story.hero_image ? (
-          <img
-            src={story.hero_image}
-            alt={story.hero_alt ?? ''}
-            className="block aspect-[16/9] w-full bg-[#1A1A1A] object-cover"
-          />
-        ) : (
-          <MockImage label="[Lead image]" />
-        )}
+        <StoryImage
+          src={story.hero_image}
+          alt={story.hero_alt}
+          fallbackKey={story.slug || story.id}
+        />
         <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#B23A1E]">{story.theme}</span>
         <span className={cn('font-serif font-semibold leading-[1.2] group-hover:underline', titleSize)}>{story.title}</span>
         <span className="text-[15px] leading-[1.5] text-[#404040]">{meta}</span>

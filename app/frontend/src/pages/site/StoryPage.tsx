@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router-dom'
-import MockImage from '@/components/site/MockImage'
 import StoryCard from '@/components/site/StoryCard'
+import StoryImage from '@/components/site/StoryImage'
 import { Container, ErrorLine, LoadingLine, OutlineButton, TextLink } from '@/components/site/ui'
 import Reveal from '@/components/site/Reveal'
 import { useFetch } from '@/hooks/use-fetch'
@@ -35,31 +35,29 @@ export default function StoryPage() {
   return (
     <>
       <article>
-        <div className="mx-auto flex w-full max-w-[880px] flex-col gap-5 px-5 pb-10 pt-12 sm:px-8 lg:pt-16">
-          <nav aria-label="Breadcrumb" className="text-[14px] text-[#595959]">
-            <Link to="/" className="underline">Home</Link> /{' '}
-            <Link to="/stories" className="underline">Impact Stories</Link> /{' '}
-            <Link to={`/stories?theme=${encodeURIComponent(story.theme)}`} className="underline">{story.theme}</Link>
-          </nav>
-          <p className="m-0 text-[13px] font-semibold uppercase tracking-[0.12em] text-[#B23A1E]">{eyebrow}</p>
-          <h1 className="m-0 font-serif text-[38px] font-normal leading-[1.05] tracking-[-0.02em] sm:text-[52px] lg:text-[60px]">
-            {story.title}
-          </h1>
-          <p className="m-0 text-[19px] leading-[1.55] text-[#404040] sm:text-[21px]">{story.lede}</p>
-          {story.byline && <p className="m-0 text-[14px] text-[#595959]">{story.byline}</p>}
-        </div>
+        <Container className="flex flex-col gap-5 pb-10 pt-12 lg:pt-16">
+          <div className="flex max-w-[880px] flex-col gap-5">
+            <nav aria-label="Breadcrumb" className="text-[14px] text-[#595959]">
+              <Link to="/" className="underline">Home</Link> /{' '}
+              <Link to="/stories" className="underline">Impact Stories</Link> /{' '}
+              <Link to={`/stories?theme=${encodeURIComponent(story.theme)}`} className="underline">{story.theme}</Link>
+            </nav>
+            <p className="m-0 text-[13px] font-semibold uppercase tracking-[0.12em] text-[#B23A1E]">{eyebrow}</p>
+            <h1 className="m-0 font-serif text-[38px] font-normal leading-[1.05] tracking-[-0.02em] sm:text-[52px] lg:text-[60px]">
+              {story.title}
+            </h1>
+            <p className="m-0 text-[19px] leading-[1.55] text-[#404040] sm:text-[21px]">{story.lede}</p>
+            {story.byline && <p className="m-0 text-[14px] text-[#595959]">{story.byline}</p>}
+          </div>
+        </Container>
 
         <Container>
           <figure className="m-0 flex flex-col gap-[10px]">
-            {story.hero_image ? (
-              <img
-                src={story.hero_image}
-                alt={story.hero_alt ?? ''}
-                className="block aspect-[16/9] w-full bg-[#1A1A1A] object-cover"
-              />
-            ) : (
-              <MockImage label="[Lead image]" />
-            )}
+            <StoryImage
+              src={story.hero_image}
+              alt={story.hero_alt}
+              fallbackKey={story.slug || story.id}
+            />
             {story.hero_caption && <figcaption className="text-[14px] text-[#595959]">{story.hero_caption}</figcaption>}
           </figure>
         </Container>

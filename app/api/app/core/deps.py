@@ -48,7 +48,11 @@ def permissions_for_user(user: dict[str, Any]) -> dict[str, Any]:
         "pages": pages,
         "can_manage_users": user["role"] == "admin" and "admin" in page_set,
         "can_edit_submissions": user["role"] in ("admin", "editor"),
+        # Nomination field revision (story/author/nominator text) — admin only
+        "can_revise_submissions": user["role"] == "admin",
         "can_edit_stories": user["role"] in ("admin", "editor") and "stories" in page_set,
+        # Hero image upload / replace — admin only
+        "can_edit_story_images": user["role"] == "admin" and "stories" in page_set,
     }
 
 

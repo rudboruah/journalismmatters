@@ -22,41 +22,39 @@ import {
 
 const count = (table: string): number => (db.prepare(`SELECT COUNT(*) AS c FROM ${table}`).get() as { c: number }).c;
 
+const BOOTSTRAP_ADMIN_PASSWORD = 'ChangeMeAdmin!';
+
+function displayNameFromEmail(email: string): string {
+  const local = email.split('@')[0] || 'Administrator';
+  return local.replace(/[._-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) || 'Administrator';
+}
+
 function seedUsers(): void {
-  /** Keep seeded desk accounts in sync with .env (create or refresh password/name/role). */
-  const upsert = db.prepare(`
-    INSERT INTO users (email, name, password_hash, role, active)
-    VALUES (@email, @name, @hash, @role, 1)
-    ON CONFLICT(email) DO UPDATE SET
-      name = excluded.name,
-      password_hash = excluded.password_hash,
-      role = excluded.role,
-      active = 1
-  `);
-  const entries = [
-    { ...env.admin, role: 'admin' as const },
-    { ...env.editor, role: 'editor' as const },
-    {
-      email: process.env.CONTRIBUTOR_EMAIL || 'contributor@journalismmatters.world',
-      name: process.env.CONTRIBUTOR_NAME || 'Desk Contributor',
-      password: process.env.CONTRIBUTOR_PASSWORD || 'ChangeMeContributor!',
-      role: 'contributor' as const,
-    },
-  ];
-  for (const u of entries) {
-    if (!u.email || !u.password) {
-      console.warn(`[seed] Skipping ${u.role} user: email/password not set in .env`);
-      continue;
-    }
-    const existed = db.prepare('SELECT id FROM users WHERE email = ?').get(u.email);
-    upsert.run({
-      email: u.email,
-      name: u.name,
-      hash: bcrypt.hashSync(u.password, 10),
-      role: u.role,
-    });
-    console.log(`[seed] ${existed ? 'Updated' : 'Created'} ${u.role} user ${u.email}`);
+  /** Ensure ADMIN_EMAIL exists as master admin. Never overwrite name/password. */
+  const email = (env.adminEmail || '').trim().toLowerCase();
+  if (!email) {
+    console.log('[seed] ADMIN_EMAIL not set; desk users are managed only in SQLite');
+    return;
   }
+  const row = db
+    .prepare('SELECT id, role, active FROM users WHERE lower(email) = ?')
+    .get(email) as { id: number; role: string; active: number } | undefined;
+  if (row) {
+    if (row.role !== 'admin' || !row.active) {
+      db.prepare("UPDATE users SET role = 'admin', active = 1 WHERE id = ?").run(row.id);
+      console.log(`[seed] Restored master admin role for ${email}`);
+    } else {
+      console.log(`[seed] Master admin present: ${email}`);
+    }
+    return;
+  }
+  db.prepare(
+    `INSERT INTO users (email, name, password_hash, role, active)
+     VALUES (?, ?, ?, 'admin', 1)`,
+  ).run(email, displayNameFromEmail(email), bcrypt.hashSync(BOOTSTRAP_ADMIN_PASSWORD, 10));
+  console.log(
+    `[seed] Created master admin ${email} (temporary password ${BOOTSTRAP_ADMIN_PASSWORD} — change it in Admin)`,
+  );
 }
 
 /** Always upsert page registry; seed access matrix only when empty. */
@@ -159,115 +157,8 @@ function daysAgo(days: number, hour = 10): string {
 }
 
 function seedSampleSubmissions(): void {
-  if (count('submissions') > 0) return;
-  const userId = (email?: string): number | null => {
-    if (!email) return null;
-    const row = db.prepare('SELECT id FROM users WHERE email = ?').get(email) as { id: number } | undefined;
-    return row?.id ?? null;
-  };
-  const admin = userId(env.admin.email);
-  const editor = userId(env.editor.email);
-
-  const samples = [
-    {
-      submitter_name: 'Amara Okafor',
-      submitter_email: 'amara.okafor@example.org',
-      submitter_role: 'Investigations editor',
-      outlet: 'The Lagos Ledger',
-      country: 'Nigeria',
-      story_title: 'Ghost schools: how a county paid millions for classrooms that did not exist',
-      story_url: 'https://example.org/lagos-ledger/ghost-schools',
-      theme: 'Corruption',
-      impact_summary:
-        'The state auditor opened an inquiry, two officials were suspended and the education budget was published line by line.',
-      notes: 'Happy to share documents and to arrange an interview with the lead reporter.',
-      status: 'new',
-      assigned_to: null as number | null,
-      created_at: daysAgo(1, 14),
-    },
-    {
-      submitter_name: 'Tomás Herrera',
-      submitter_email: 'tomas.herrera@example.org',
-      submitter_role: 'Managing editor',
-      outlet: 'La Voz del Valle',
-      country: 'Colombia',
-      story_title: 'The river that stopped running: tracing illegal water diversion in the Cauca valley',
-      story_url: 'https://example.org/la-voz-del-valle/rio-cauca',
-      theme: 'Environment',
-      impact_summary: 'Regulators ordered the diversion channels closed and fined three plantation owners.',
-      notes: '',
-      status: 'in_review',
-      assigned_to: editor,
-      created_at: daysAgo(4, 9),
-    },
-    {
-      submitter_name: 'Priya Nair',
-      submitter_email: 'priya.nair@example.org',
-      submitter_role: 'Reporter',
-      outlet: 'Malabar Chronicle',
-      country: 'India',
-      story_title: 'Counting the dead: the hospital data that officials had not published',
-      story_url: 'https://example.org/malabar-chronicle/counting-the-dead',
-      theme: 'Public health',
-      impact_summary: 'The health department began publishing weekly hospital mortality figures after the series ran.',
-      notes: 'We would like to confirm which parts of the impact are verifiable before you publish.',
-      status: 'needs_info',
-      assigned_to: admin,
-      created_at: daysAgo(8, 11),
-    },
-    {
-      submitter_name: 'Jonas Lindqvist',
-      submitter_email: 'jonas.lindqvist@example.org',
-      submitter_role: 'Editor-in-chief',
-      outlet: 'Norrland Posten',
-      country: 'Sweden',
-      story_title: 'Behind closed doors: the council contracts that never went to tender',
-      story_url: 'https://example.org/norrland-posten/closed-doors',
-      theme: 'Local democracy',
-      impact_summary: 'The council adopted a new procurement policy and the chief executive resigned.',
-      notes: '',
-      status: 'accepted',
-      assigned_to: editor,
-      created_at: daysAgo(15, 8),
-    },
-    {
-      submitter_name: 'Elena Petrova',
-      submitter_email: 'elena.petrova@example.org',
-      submitter_role: 'Founder',
-      outlet: 'Open Courtroom',
-      country: 'Bulgaria',
-      story_title: 'Verdict without evidence: documenting a year of closed hearings',
-      story_url: 'https://example.org/open-courtroom/verdict-without-evidence',
-      theme: 'Human rights',
-      impact_summary: 'Hearings were opened to the public and the judicial council launched a review of procedure.',
-      notes: 'We are a small nonprofit with two full-time reporters.',
-      status: 'rejected',
-      assigned_to: admin,
-      created_at: daysAgo(22, 13),
-    },
-  ];
-
-  const insert = db.prepare(`
-    INSERT INTO submissions (
-      submitter_name, submitter_email, submitter_role, outlet, country, story_title, story_url, theme,
-      impact_summary, notes, status, assigned_to, created_at, updated_at
-    ) VALUES (
-      @submitter_name, @submitter_email, @submitter_role, @outlet, @country, @story_title, @story_url, @theme,
-      @impact_summary, @notes, @status, @assigned_to, @created_at, @created_at
-    )
-  `);
-  const ids = samples.map((s) => Number(insert.run(s).lastInsertRowid));
-
-  const addNote = db.prepare('INSERT INTO submission_notes (submission_id, user_id, body, created_at) VALUES (?, ?, ?, ?)');
-  const notes: [number, number | null, string, string][] = [
-    [ids[1], editor, 'Checked the regulator order: the closure notice and fines are public. Waiting on the newsroom for the original data.', daysAgo(3, 15)],
-    [ids[2], admin, 'Emailed Priya asking for the source of the mortality figures and the date the department began publishing.', daysAgo(6, 10)],
-    [ids[3], editor, 'Verified the resignation and the new procurement policy against council minutes. Good fit for the Local democracy theme.', daysAgo(13, 16)],
-    [ids[4], admin, 'Impact is not yet independently confirmed and the story is more than three years old. Declined with encouragement to resubmit.', daysAgo(20, 9)],
-  ];
-  for (const [submissionId, uid, body, createdAt] of notes) {
-    if (uid) addNote.run(submissionId, uid, body, createdAt);
-  }
+  // Fictional example nominations are no longer seeded. Curate desk submissions in the live DB.
+  return;
 }
 
 const CONTENT_TABLES = [

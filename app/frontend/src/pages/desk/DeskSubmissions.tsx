@@ -17,11 +17,24 @@ import { useFetch } from '@/hooks/use-fetch'
 import { api, CASE_TYPE_LABELS, STATUS_LABELS, SUBMISSION_STATUSES, type Submission } from '@/lib/api'
 import { cn, formatDate, timeAgo } from '@/lib/utils'
 
-const PAGE_SIZE = 25
+const PAGE_SIZE = 10
+
+function pageNumbers(current: number, totalPages: number): (number | 'ellipsis')[] {
+  if (totalPages <= 7) return Array.from({ length: totalPages }, (_, i) => i + 1)
+  const pages: (number | 'ellipsis')[] = [1]
+  const start = Math.max(2, current - 1)
+  const end = Math.min(totalPages - 1, current + 1)
+  if (start > 2) pages.push('ellipsis')
+  for (let i = start; i <= end; i++) pages.push(i)
+  if (end < totalPages - 1) pages.push('ellipsis')
+  pages.push(totalPages)
+  return pages
+}
 
 function Row({ submission, index, search }: { submission: Submission; index: number; search: string }) {
   const navigate = useNavigate()
-  const open = () => navigate(`/desk/submissions/${submission.id}`, { state: { search } })
+  const href = `/desk/submissions/${submission.uuid || submission.id}`
+  const open = () => navigate(href, { state: { search } })
   return (
     <motion.tr
       initial={{ opacity: 0, y: 6 }}
@@ -32,7 +45,7 @@ function Row({ submission, index, search }: { submission: Submission; index: num
     >
       <td className="max-w-0 py-4 pl-6 pr-4">
         <Link
-          to={`/desk/submissions/${submission.id}`}
+          to={href}
           state={{ search }}
           onClick={(e) => e.stopPropagation()}
           className="line-clamp-2 font-serif text-[17px] font-medium leading-snug tracking-tight outline-offset-4 group-hover:underline group-hover:decoration-border-strong group-hover:underline-offset-4"
@@ -150,7 +163,15 @@ export default function DeskSubmissions() {
   const data = list.data
   const total = data?.total ?? 0
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  const safePage = Math.min(page, pages)
+  const from = total === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1
+  const to = Math.min(safePage * PAGE_SIZE, total)
   const filtered = status !== 'all' || paramQ !== '' || assignedTo !== 'all'
+
+  useEffect(() => {
+    if (data && page > pages) update({ page: String(pages) })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, page, pages])
 
   const countFor = (s: string): number | null => {
     if (!stats) return null
@@ -237,8 +258,12 @@ export default function DeskSubmissions() {
           )}
         </AnimatePresence>
 
-        <p className="text-[12px] text-muted-foreground sm:ml-auto">
-          {data ? `${total} ${total === 1 ? 'submission' : 'submissions'}` : '\u00a0'}
+        <p className="text-[12px] text-muted-foreground sm:ml-auto tabular-nums">
+          {data
+            ? total === 0
+              ? '0 submissions'
+              : `Showing ${from}–${to} of ${total}`
+            : '\u00a0'}
         </p>
       </div>
 
@@ -302,30 +327,59 @@ export default function DeskSubmissions() {
         )}
       </Card>
 
-      {data && pages > 1 && (
-        <div className="mt-5 flex items-center justify-between">
+      {data && total > 0 && (
+        <nav
+          aria-label="Submissions pagination"
+          className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+        >
           <p className="text-[12px] text-muted-foreground tabular-nums">
-            Page {page} of {pages}
+            Page {safePage} of {pages}
           </p>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             <Button
               variant="outline"
               size="sm"
-              disabled={page <= 1}
-              onClick={() => update({ page: String(page - 1) })}
+              disabled={safePage <= 1}
+              onClick={() => update({ page: String(safePage - 1) })}
+              aria-label="Previous page"
             >
               <ChevronLeft /> Previous
             </Button>
+            {pages > 1 &&
+              pageNumbers(safePage, pages).map((n, i) =>
+                n === 'ellipsis' ? (
+                  <span
+                    key={`e-${i}`}
+                    className="px-1.5 text-[12px] text-muted-foreground"
+                    aria-hidden
+                  >
+                    …
+                  </span>
+                ) : (
+                  <Button
+                    key={n}
+                    variant={n === safePage ? 'default' : 'outline'}
+                    size="sm"
+                    className="min-w-8 px-2 tabular-nums"
+                    aria-label={`Page ${n}`}
+                    aria-current={n === safePage ? 'page' : undefined}
+                    onClick={() => update({ page: String(n) })}
+                  >
+                    {n}
+                  </Button>
+                ),
+              )}
             <Button
               variant="outline"
               size="sm"
-              disabled={page >= pages}
-              onClick={() => update({ page: String(page + 1) })}
+              disabled={safePage >= pages}
+              onClick={() => update({ page: String(safePage + 1) })}
+              aria-label="Next page"
             >
               Next <ChevronRight />
             </Button>
           </div>
-        </div>
+        </nav>
       )}
     </>
   )

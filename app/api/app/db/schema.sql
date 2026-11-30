@@ -63,6 +63,7 @@ CREATE TABLE IF NOT EXISTS stories (
   support_url TEXT,
   status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('published','draft')),
   featured INTEGER NOT NULL DEFAULT 0 CHECK (featured IN (0,1)),
+  active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1)),
   lat REAL,
   lng REAL,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -95,6 +96,7 @@ CREATE TABLE IF NOT EXISTS videos (
 
 CREATE TABLE IF NOT EXISTS submissions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
+  uuid TEXT NOT NULL DEFAULT '',
   submitter_name TEXT NOT NULL,
   submitter_email TEXT NOT NULL,
   submitter_role TEXT NOT NULL DEFAULT '',
@@ -110,13 +112,14 @@ CREATE TABLE IF NOT EXISTS submissions (
   author_name TEXT NOT NULL DEFAULT '',
   author_linkedin TEXT NOT NULL DEFAULT '',
   author_twitter TEXT NOT NULL DEFAULT '',
+  author_website TEXT NOT NULL DEFAULT '',
   claimed_case_type TEXT NOT NULL DEFAULT 'unclear'
     CHECK (claimed_case_type IN ('impact','bearing_witness','both','unclear')),
   witness_summary TEXT NOT NULL DEFAULT '',
   impact_summary TEXT NOT NULL,
   evidence_urls TEXT NOT NULL DEFAULT '[]',
   notes TEXT NOT NULL DEFAULT '',
-  status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new','in_review','needs_info','accepted','rejected','published')),
+  status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new','in_review','needs_info','accepted','rejected')),
   assigned_to INTEGER REFERENCES users(id) ON DELETE SET NULL,
   ai_status TEXT NOT NULL DEFAULT 'pending'
     CHECK (ai_status IN ('pending','ready','failed','skipped')),
@@ -133,6 +136,7 @@ CREATE TABLE IF NOT EXISTS submissions (
   research_status TEXT NOT NULL DEFAULT 'idle'
     CHECK (research_status IN ('idle','queued','running','ready','failed')),
   research_stage TEXT NOT NULL DEFAULT 'idle',
+  draft_story_id INTEGER REFERENCES stories(id) ON DELETE SET NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );

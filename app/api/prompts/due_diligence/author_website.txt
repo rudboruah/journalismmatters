@@ -1,0 +1,35 @@
+Analyse this personal or professional website for the AUTHOR of a nominated public-interest story.
+
+PERSON
+- Name (as submitted): {person_name}
+- Role on nomination: author
+- Website URL: {profile_url}
+
+STORY CONTEXT
+- Title: {story_title}
+- Outlet: {outlet}
+- Country: {country}
+- Theme: {theme}
+- Claimed case type: {claimed_case_type}
+
+WEBSITE TEXT
+{profile_data}
+
+Return JSON with this exact shape (arrays of short strings; no invented facts):
+{
+  "subject_role": "author",
+  "platform": "website",
+  "identity_confidence": 0.0,
+  "summary": "2-4 sentence editorial capsule of what this site says about the author.",
+  "headline_or_bio": "site title, tagline, or about blurb if present, else empty string",
+  "current_affiliation": "employer/outlet/newsroom if stated, else empty string",
+  "beat_or_expertise": ["topics, beats, or domains visible on the site"],
+  "credibility_signals": ["clips, awards, press, institutional bios, portfolio pieces, …"],
+  "alignment_with_story": ["how the site supports or weakens authorship of this story"],
+  "conflict_or_risk_flags": ["promotional/PR site, identity mismatch, thin/parked domain, …"],
+  "follow_up_questions": ["questions an editor should ask"],
+  "missing_from_profile": ["what we still cannot verify from this website alone"]
+}
+
+identity_confidence is 0.0–1.0 for whether this site likely belongs to the named author.
+Do not invent facts that are not supported by the website text.

@@ -1,4 +1,4 @@
-"""Multi-stage research pipeline: link dossier → mentions → LLM briefing."""
+"""Multi-stage research pipeline: link dossier → mentions → due diligence → LLM briefing."""
 
 from __future__ import annotations
 
@@ -6,14 +6,23 @@ import json
 import re
 import threading
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 import httpx
 from bs4 import BeautifulSoup
 
 from app.db.database import get_db
 
-UA = "JournalismMattersResearchBot/1.0 (+https://journalismmatters.world)"
+# Browser-like headers — many publishers (Reuters, POLITICO, etc.) return 401/403 to bot UAs.
+FETCH_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    ),
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
+    "Cache-Control": "no-cache",
+}
 
 
 def _excerpt(text: str, limit: int = 280) -> str:
@@ -79,6 +88,46 @@ def _insert_artifact(conn, submission_id: int, job_id: int, art: dict[str, Any])
     )
 
 
+def _meta_content(soup: BeautifulSoup, *, prop: str | None = None, name: str | None = None) -> str:
+    tag = None
+    if prop:
+        tag = soup.find("meta", property=prop)
+    if not tag and name:
+        tag = soup.find("meta", attrs={"name": name})
+    if not tag:
+        return ""
+    return (tag.get("content") or "").strip()
+
+
+def _absolute_url(base: str, value: str) -> str:
+    value = (value or "").strip()
+    if not value:
+        return ""
+    return urljoin(base, value)
+
+
+def _extract_image_url(soup: BeautifulSoup, page_url: str) -> str:
+    for prop, name in (
+        ("og:image", None),
+        ("og:image:secure_url", None),
+        ("twitter:image", "twitter:image"),
+        ("twitter:image:src", "twitter:image:src"),
+    ):
+        raw = _meta_content(soup, prop=prop, name=name)
+        if raw:
+            return _absolute_url(page_url, raw)
+    # Last resort: first large-ish content image
+    for img in soup.find_all("img"):
+        src = img.get("src") or img.get("data-src") or ""
+        if not src or src.startswith("data:"):
+            continue
+        abs_url = _absolute_url(page_url, src)
+        if any(skip in abs_url.lower() for skip in ("logo", "icon", "sprite", "pixel", "1x1")):
+            continue
+        return abs_url
+    return ""
+
+
 def fetch_link_artifact(url: str) -> dict[str, Any]:
     meta: dict[str, Any] = {"final_url": url, "stage": "link_dossier"}
     title = ""
@@ -88,36 +137,41 @@ def fetch_link_artifact(url: str) -> dict[str, Any]:
     status = "ready"
     try:
         with httpx.Client(timeout=20.0, follow_redirects=True) as client:
-            res = client.get(url, headers={"User-Agent": UA})
+            res = client.get(url, headers=FETCH_HEADERS)
         meta["status_code"] = res.status_code
         meta["final_url"] = str(res.url)
         if res.status_code >= 400:
             status = "failed"
-            excerpt = f"Fetch failed with HTTP {res.status_code}"
+            if res.status_code in (401, 403):
+                excerpt = (
+                    f"Publisher blocked automated fetch (HTTP {res.status_code}). "
+                    "Open the link manually — research continues with title & evidence URLs."
+                )
+            else:
+                excerpt = f"Could not fetch page (HTTP {res.status_code}). Open the link manually."
         else:
             soup = BeautifulSoup(res.text, "lxml")
             for tag in soup(["script", "style", "noscript"]):
                 tag.decompose()
-            og = soup.find("meta", property="og:title")
-            title_tag = soup.find("title")
-            title = (og.get("content") if og and og.get("content") else None) or (
-                title_tag.get_text(strip=True) if title_tag else ""
+            page_url = str(res.url)
+            title = _meta_content(soup, prop="og:title") or (
+                soup.find("title").get_text(strip=True) if soup.find("title") else ""
             )
-            desc = soup.find("meta", attrs={"name": "description"}) or soup.find(
-                "meta", property="og:description"
+            excerpt = _excerpt(
+                _meta_content(soup, name="description")
+                or _meta_content(soup, prop="og:description")
+                or (soup.find("p").get_text(" ", strip=True) if soup.find("p") else "")
             )
-            if desc and desc.get("content"):
-                excerpt = _excerpt(desc["content"])
-            else:
-                p = soup.find("p")
-                excerpt = _excerpt(p.get_text(" ", strip=True) if p else "")
-            author = soup.find("meta", attrs={"name": "author"})
-            if author and author.get("content"):
-                meta["author"] = author["content"]
+            author = _meta_content(soup, name="author")
+            if author:
+                meta["author"] = author
             pub = soup.find("meta", property="article:published_time") or soup.find("time")
             if pub:
                 published_label = pub.get("content") or pub.get("datetime") or pub.get_text(strip=True)
-            source_label = urlparse(str(res.url)).netloc.replace("www.", "")
+            image_url = _extract_image_url(soup, page_url)
+            if image_url:
+                meta["image_url"] = image_url
+            source_label = urlparse(page_url).netloc.replace("www.", "")
     except Exception as err:
         status = "failed"
         excerpt = str(err)[:280]
@@ -208,6 +262,32 @@ def run_mentions_stage(conn, submission_id: int, row: dict[str, Any]) -> str:
     return "ready"
 
 
+def run_due_diligence_stage(conn, submission_id: int, row: dict[str, Any]) -> str:
+    """Stage 3 — Apify LinkedIn/X scrape + LLM due diligence on author & nominator."""
+    from app.services.due_diligence import run_due_diligence_checks
+
+    job_id = _start_job(conn, submission_id, "due_diligence")
+    _set_progress(conn, submission_id, status="running", stage="due_diligence")
+    conn.commit()
+
+    try:
+        artifacts = run_due_diligence_checks(row)
+        for item in artifacts:
+            _insert_artifact(conn, submission_id, job_id, item)
+        # No social URLs is still a successful (empty) stage.
+        _finish_job(
+            conn,
+            job_id,
+            "ready",
+            "" if artifacts else "No author/nominator social URLs to analyse",
+        )
+        return "ready"
+    except Exception as err:
+        print("[research] due diligence stage failed:", err)
+        _finish_job(conn, job_id, "failed", str(err)[:500])
+        return "failed"
+
+
 def run_briefing_stage(conn, submission_id: int) -> str:
     """Stage 4 — re-run LLM analysis with research artifacts as context."""
     from app.services.submission_analysis import analyze_submission
@@ -295,10 +375,23 @@ def run_research_pipeline(submission_id: int) -> None:
         mentions_status = run_mentions_stage(conn, submission_id, row)
 
     with get_db() as conn:
+        row = dict(
+            conn.execute("SELECT * FROM submissions WHERE id = ?", (submission_id,)).fetchone() or {}
+        )
+        if not row:
+            return
+        diligence_status = run_due_diligence_stage(conn, submission_id, row)
+
+    with get_db() as conn:
         briefing_status = run_briefing_stage(conn, submission_id)
 
     final = "ready"
-    if link_status == "failed" and mentions_status == "failed" and briefing_status == "failed":
+    if (
+        link_status == "failed"
+        and mentions_status == "failed"
+        and diligence_status == "failed"
+        and briefing_status == "failed"
+    ):
         final = "failed"
     elif link_status == "failed" and mentions_status != "ready":
         # Soft-fail: still mark ready if we got anything usable later

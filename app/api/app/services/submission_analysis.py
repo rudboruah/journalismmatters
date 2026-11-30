@@ -7,22 +7,7 @@ from typing import Any
 from app.core.constants import CASE_TYPES
 from app.db.database import get_db
 from app.services.llm import chat_completion, llm_configured
-
-SYSTEM = """You are an editorial research assistant for Journalism Matters, a nonprofit that documents the civic impact of independent public-interest journalism.
-
-Use the Impact Documentation Protocol:
-
-1. BEARING WITNESS — The journalism put something on the record.
-2. IMPACT — A concrete civic outcome followed.
-3. BOTH — Clear documentation AND a documented outcome.
-4. UNCLEAR — Claims are vague, evidence thin, or causality overstated.
-
-Rules:
-- Do NOT invent facts. Only use the submission text, URLs, and research artifacts provided.
-- Prefer research artifacts (fetched pages, mentions, official docs, videos) over unverified claims.
-- Social profiles help identity and follow-up; they do NOT prove impact.
-- Prefer cautious language on causality.
-- Return STRICT JSON only."""
+from app.services.prompts import fill_prompt, load_prompt
 
 
 def _safe_json_array(value: str | None) -> list[str]:
@@ -124,12 +109,25 @@ def _format_artifacts(artifacts: list[dict[str, Any]]) -> str:
         return "None yet."
     lines = []
     for i, a in enumerate(artifacts, 1):
-        lines.append(
+        meta = a.get("meta") or {}
+        block = (
             f"{i}. [{a.get('kind')}] {a.get('title') or '—'}\n"
             f"   source: {a.get('source_label') or '—'} | published: {a.get('published_label') or '—'}\n"
             f"   url: {a.get('url') or '—'}\n"
             f"   excerpt: {a.get('excerpt') or '—'}"
         )
+        if meta.get("stage") == "due_diligence" and isinstance(meta.get("analysis"), dict):
+            analysis = meta["analysis"]
+            block += (
+                f"\n   due_diligence: role={analysis.get('subject_role') or meta.get('role')} "
+                f"platform={analysis.get('platform') or meta.get('platform')} "
+                f"identity_confidence={analysis.get('identity_confidence')}\n"
+                f"   summary: {analysis.get('summary') or '—'}"
+            )
+            risks = analysis.get("conflict_or_risk_flags") or []
+            if risks:
+                block += f"\n   risks: {'; '.join(str(r) for r in risks[:6])}"
+        lines.append(block)
     return "\n".join(lines)
 
 
@@ -153,7 +151,9 @@ def analyze_submission(submission_id: int, *, use_research_artifacts: bool = Fal
                 "missing_evidence": ["Configure LLM_PROVIDER and API key to enable automated assessment."],
                 "questions_for_editor": ["Review the nomination manually using the verification checklist."],
                 "trust_signals": {
-                    "author_socials_present": bool(row.get("author_linkedin") or row.get("author_twitter")),
+                    "author_socials_present": bool(
+                        row.get("author_linkedin") or row.get("author_twitter") or row.get("author_website")
+                    ),
                     "submitter_socials_present": bool(
                         row.get("submitter_linkedin") or row.get("submitter_twitter")
                     ),
@@ -175,49 +175,47 @@ def analyze_submission(submission_id: int, *, use_research_artifacts: bool = Fal
             )
             return
 
-        artifact_block = _format_artifacts(artifacts) if use_research_artifacts else "Not included in this pass."
-        prompt = f"""Analyse this nomination for the editorial desk.
-
-STORY
-- Title: {row.get('story_title')}
-- URL: {row.get('story_url')}
-- Outlet: {row.get('outlet')}
-- Country: {row.get('country')}
-- Theme: {row.get('theme') or '—'}
-- Published: {row.get('published_label') or '—'}
-- Author/byline: {row.get('author_name') or '—'}
-- Author LinkedIn: {row.get('author_linkedin') or '—'}
-- Author X/Twitter: {row.get('author_twitter') or '—'}
-
-NOMINATOR
-- Name: {row.get('submitter_name')}
-- Role: {row.get('submitter_role') or '—'}
-- Relationship: {row.get('relationship_to_story') or '—'}
-- Claimed case type: {row.get('claimed_case_type')}
-
-CLAIMS
-- Bearing witness: {row.get('witness_summary') or '—'}
-- What changed: {row.get('impact_summary') or '—'}
-- Evidence URLs: {' | '.join(evidence) if evidence else '—'}
-- Notes: {row.get('notes') or '—'}
-
-RESEARCH ARTIFACTS (fetched links, mentions, official docs, videos)
-{artifact_block}
-
-Return JSON with framework, case_type, confidence, rationale, bearing_witness_signals,
-impact_signals, missing_evidence, questions_for_editor, trust_signals, risk_flags,
-editor_checklist_hints. When research artifacts support or contradict the claims, say so
-explicitly in rationale and signals."""
+        artifact_block = (
+            _format_artifacts(artifacts) if use_research_artifacts else "Not included in this pass."
+        )
+        system_prompt = load_prompt("submission_analysis", "system.txt")
+        user_prompt = fill_prompt(
+            load_prompt("submission_analysis", "user.txt"),
+            {
+                "story_title": str(row.get("story_title") or "—"),
+                "story_url": str(row.get("story_url") or "—"),
+                "outlet": str(row.get("outlet") or "—"),
+                "country": str(row.get("country") or "—"),
+                "theme": str(row.get("theme") or "—"),
+                "published_label": str(row.get("published_label") or "—"),
+                "author_name": str(row.get("author_name") or "—"),
+                "author_linkedin": str(row.get("author_linkedin") or "—"),
+                "author_twitter": str(row.get("author_twitter") or "—"),
+                "author_website": str(row.get("author_website") or "—"),
+                "submitter_name": str(row.get("submitter_name") or "—"),
+                "submitter_role": str(row.get("submitter_role") or "—"),
+                "relationship_to_story": str(row.get("relationship_to_story") or "—"),
+                "claimed_case_type": str(row.get("claimed_case_type") or "unclear"),
+                "witness_summary": str(row.get("witness_summary") or "—"),
+                "impact_summary": str(row.get("impact_summary") or "—"),
+                "evidence_urls": " | ".join(evidence) if evidence else "—",
+                "notes": str(row.get("notes") or "—"),
+                "research_artifacts": artifact_block,
+            },
+        )
 
     try:
         raw = chat_completion(
-            [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}],
+            [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
             temperature=0.15,
             json_mode=True,
         )
         analysis = _parse_analysis(raw)
         analysis["trust_signals"]["author_socials_present"] = bool(
-            row.get("author_linkedin") or row.get("author_twitter")
+            row.get("author_linkedin") or row.get("author_twitter") or row.get("author_website")
         )
         analysis["trust_signals"]["submitter_socials_present"] = bool(
             row.get("submitter_linkedin") or row.get("submitter_twitter")

@@ -263,12 +263,17 @@ function assertThemeExists(name: string): void {
 }
 
 desk.get('/desk/stories', (req, res) => {
-  const { status, q } = parse(
-    z.object({ status: z.enum(['published', 'draft']).optional(), q: z.string().trim().optional() }),
+  const { status, q, page, limit } = parse(
+    z.object({
+      status: z.enum(['published', 'draft']).optional(),
+      q: z.string().trim().optional(),
+      page: z.coerce.number().int().min(1).optional().default(1),
+      limit: z.coerce.number().int().min(1).max(200).optional().default(50),
+    }),
     req.query,
   );
   const where: string[] = [];
-  const params: string[] = [];
+  const params: Array<string | number> = [];
   if (status) {
     where.push('status = ?');
     params.push(status);
@@ -278,10 +283,16 @@ desk.get('/desk/stories', (req, res) => {
     const like = `%${escapeLike(q)}%`;
     params.push(like, like, like);
   }
+  const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+  const total = (
+    db.prepare(`SELECT COUNT(*) AS c FROM stories ${whereSql}`).get(...params) as { c: number }
+  ).c;
   const rows = db
-    .prepare(`SELECT * FROM stories ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY updated_at DESC, id DESC`)
-    .all(...params) as StoryRow[];
-  res.json({ total: rows.length, stories: rows.map(toSummary) });
+    .prepare(
+      `SELECT * FROM stories ${whereSql} ORDER BY updated_at DESC, id DESC LIMIT ? OFFSET ?`,
+    )
+    .all(...params, limit, (page - 1) * limit) as StoryRow[];
+  res.json({ total, page, limit, stories: rows.map(toSummary) });
 });
 
 desk.get('/desk/stories/:id', (req, res) => {

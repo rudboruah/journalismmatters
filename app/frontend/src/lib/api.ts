@@ -4,13 +4,13 @@ import { clearToken, getToken, UNAUTHORIZED_EVENT } from './auth'
 // Types (mirror app/backend/src/routes/*)
 // ---------------------------------------------------------------------------
 
+/** Publishing lives on stories — nominations stop at accepted / rejected. */
 export const SUBMISSION_STATUSES = [
   'new',
   'in_review',
   'needs_info',
   'accepted',
   'rejected',
-  'published',
 ] as const
 export type SubmissionStatus = (typeof SUBMISSION_STATUSES)[number]
 
@@ -20,7 +20,6 @@ export const STATUS_LABELS: Record<SubmissionStatus, string> = {
   needs_info: 'Needs info',
   accepted: 'Accepted',
   rejected: 'Rejected',
-  published: 'Published',
 }
 
 export type UserRole = 'admin' | 'editor' | 'contributor'
@@ -41,7 +40,11 @@ export interface UserPermissions {
   pages: DeskPageKey[]
   can_manage_users: boolean
   can_edit_submissions: boolean
+  /** Admin-only: revise nomination content fields */
+  can_revise_submissions: boolean
   can_edit_stories: boolean
+  /** Admin-only: upload / replace story hero images */
+  can_edit_story_images: boolean
 }
 
 export interface AdminUser extends DeskUser {
@@ -64,6 +67,31 @@ export interface AccessMatrix {
   roles: UserRole[]
   access: Record<UserRole, DeskPageKey[]>
   notes?: { admin?: string }
+  capabilities?: Record<UserRole, string[]>
+}
+
+export type SubmissionContentPatch = {
+  submitter_name?: string
+  submitter_email?: string
+  submitter_role?: string
+  relationship_to_story?: string
+  submitter_linkedin?: string
+  submitter_twitter?: string
+  outlet?: string
+  country?: string
+  story_title?: string
+  story_url?: string
+  theme?: string
+  published_label?: string
+  author_name?: string
+  author_linkedin?: string
+  author_twitter?: string
+  author_website?: string
+  claimed_case_type?: CaseType
+  witness_summary?: string
+  impact_summary?: string
+  evidence_urls?: string[]
+  notes?: string
 }
 
 export const CASE_TYPES = ['impact', 'bearing_witness', 'both', 'unclear'] as const
@@ -85,10 +113,27 @@ export type ResearchStage =
   | 'queued'
   | 'link_dossier'
   | 'mentions'
+  | 'due_diligence'
   | 'briefing'
   | 'complete'
   | 'failed'
   | string
+
+export interface DueDiligenceAnalysis {
+  subject_role?: 'author' | 'nominator' | string
+  platform?: 'linkedin' | 'x' | 'website' | string
+  identity_confidence?: number
+  summary?: string
+  headline_or_bio?: string
+  current_affiliation?: string
+  beat_or_expertise?: string[]
+  credibility_signals?: string[]
+  alignment_with_story?: string[]
+  relationship_plausibility?: string[]
+  conflict_or_risk_flags?: string[]
+  follow_up_questions?: string[]
+  missing_from_profile?: string[]
+}
 
 export type ResearchArtifactKind =
   | 'original_story'
@@ -152,6 +197,8 @@ export interface AiAnalysis {
 
 export interface Submission {
   id: number
+  /** Public UUID used in desk URLs */
+  uuid: string
   submitter_name: string
   submitter_email: string
   submitter_role: string
@@ -167,6 +214,7 @@ export interface Submission {
   author_name: string
   author_linkedin: string
   author_twitter: string
+  author_website: string
   claimed_case_type: CaseType
   witness_summary: string
   impact_summary: string
@@ -189,6 +237,13 @@ export interface Submission {
   sealed_by_name: string | null
   research_status?: ResearchStatus
   research_stage?: ResearchStage
+  draft_story_id?: number | null
+  linked_story?: {
+    id: number
+    slug: string
+    title: string
+    status: 'published' | 'draft'
+  } | null
   created_at: string
   updated_at: string
 }
@@ -230,6 +285,7 @@ export interface SubmissionNote {
 
 export interface RecentSubmission {
   id: number
+  uuid?: string
   story_title: string
   outlet: string
   country: string
@@ -272,6 +328,7 @@ export interface StorySummary {
   hero_alt: string | null
   featured: boolean
   status: StoryStatus
+  active?: boolean
   lat: number | null
   lng: number | null
   updated_at: string
@@ -282,9 +339,56 @@ export interface StoryDetail extends StorySummary {
   method: string
   byline: string
   hero_caption: string | null
+  bearing_witness: string[]
+  what_changed: { title: string; text: string }[]
+  what_changed_note: string
+  why_it_mattered: string[]
+  quote_text: string
+  quote_attribution: string
+  newsroom_today: string
+  original_url: string | null
+  secondary_link_label: string | null
+  secondary_link_url: string | null
+  support_label: string | null
+  support_url: string | null
   created_at: string
   facts: { label: string; value: string }[]
 }
+
+export type StoryPatch = Partial<{
+  title: string
+  lede: string
+  theme: string
+  country: string
+  region: string
+  year_label: string
+  outlet: string
+  outlet_type: string
+  published_label: string
+  method: string
+  impact_type: string
+  impact_summary: string
+  byline: string
+  hero_image: string | null
+  hero_alt: string | null
+  hero_caption: string | null
+  /** Admin-only data-URL upload; null clears an uploaded hero. */
+  hero_image_data_url: string | null
+  bearing_witness: string[]
+  what_changed: { title: string; text: string }[]
+  what_changed_note: string
+  why_it_mattered: string[]
+  quote_text: string
+  quote_attribution: string
+  newsroom_today: string
+  original_url: string
+  secondary_link_label: string
+  secondary_link_url: string
+  support_label: string
+  support_url: string
+  status: StoryStatus
+  featured: boolean
+}>
 
 export interface Paged<T> {
   total: number
@@ -396,6 +500,8 @@ export interface SubmissionFilters {
 export interface StoryFilters {
   status?: StoryStatus
   q?: string
+  page?: number
+  limit?: number
 }
 
 export const PAGE_PATHS: Record<DeskPageKey, string> = {
@@ -508,7 +614,7 @@ export const api = {
       assigned_to?: number | null
       editor_case_type?: CaseType | null
       verification_checklist?: Record<string, boolean>
-    },
+    } & SubmissionContentPatch,
   ) =>
     request<SubmissionDetail>(`/desk/submissions/${id}`, {
       method: 'PATCH',
@@ -537,8 +643,14 @@ export const api = {
   rerunResearch: (id: number | string) =>
     request<SubmissionDetail>(`/desk/submissions/${id}/research`, { method: 'POST' }),
 
+  draftStoryFromSubmission: (id: number | string) =>
+    request<{ story: StoryDetail; submission: Submission; notes: SubmissionNote[] }>(
+      `/desk/submissions/${id}/draft-story`,
+      { method: 'POST' },
+    ),
+
   stories: (filters: StoryFilters, signal?: AbortSignal) =>
-    request<{ total: number; stories: StorySummary[] }>('/desk/stories', {
+    request<{ total: number; page?: number; limit?: number; stories: StorySummary[] }>('/desk/stories', {
       query: { ...filters },
       signal,
     }),
@@ -546,8 +658,13 @@ export const api = {
   story: (id: number | string, signal?: AbortSignal) =>
     request<{ story: StoryDetail }>(`/desk/stories/${id}`, { signal }),
 
-  patchStory: (id: number | string, patch: { status?: StoryStatus; featured?: boolean }) =>
+  patchStory: (id: number | string, patch: StoryPatch) =>
     request<{ story: StoryDetail }>(`/desk/stories/${id}`, { method: 'PATCH', body: patch }),
+
+  deleteStory: (id: number | string) =>
+    request<{ story: StoryDetail; already_inactive: boolean }>(`/desk/stories/${id}`, {
+      method: 'DELETE',
+    }),
 }
 
 // ---------------------------------------------------------------------------
@@ -661,6 +778,7 @@ export interface SubmissionInput {
   author_name?: string
   author_linkedin?: string
   author_twitter?: string
+  author_website?: string
   claimed_case_type?: CaseType
   witness_summary?: string
   impact_summary?: string
@@ -721,7 +839,7 @@ export const publicApi = {
     request<SubmissionMeta>('/submissions/meta', { auth: false, signal }),
 
   submitStory: (input: SubmissionInput) =>
-    request<{ ok: true; id: number; ai_status: AiStatus }>('/submissions', {
+    request<{ ok: true; id: string; uuid: string; ai_status: AiStatus }>('/submissions', {
       method: 'POST',
       body: input,
       auth: false,

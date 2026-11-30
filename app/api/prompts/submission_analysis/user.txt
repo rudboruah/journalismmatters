@@ -1,0 +1,33 @@
+Analyse this nomination for the editorial desk.
+
+STORY
+- Title: {story_title}
+- URL: {story_url}
+- Outlet: {outlet}
+- Country: {country}
+- Theme: {theme}
+- Published: {published_label}
+- Author/byline: {author_name}
+- Author LinkedIn: {author_linkedin}
+- Author X/Twitter: {author_twitter}
+- Author website: {author_website}
+
+NOMINATOR
+- Name: {submitter_name}
+- Role: {submitter_role}
+- Relationship: {relationship_to_story}
+- Claimed case type: {claimed_case_type}
+
+CLAIMS
+- Bearing witness: {witness_summary}
+- What changed: {impact_summary}
+- Evidence URLs: {evidence_urls}
+- Notes: {notes}
+
+RESEARCH ARTIFACTS (fetched links, mentions, official docs, videos)
+{research_artifacts}
+
+Return JSON with framework, case_type, confidence, rationale, bearing_witness_signals,
+impact_signals, missing_evidence, questions_for_editor, trust_signals, risk_flags,
+editor_checklist_hints. When research artifacts support or contradict the claims, say so
+explicitly in rationale and signals.

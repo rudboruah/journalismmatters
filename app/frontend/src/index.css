@@ -57,6 +57,13 @@
   --animate-pop-in: pop-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   --animate-pop-out: pop-out 0.14s ease-in forwards;
   --animate-pulse-soft: pulse-soft 1.8s ease-in-out infinite;
+  --animate-sheet-in-right: sheet-in-right 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-sheet-out-right: sheet-out-right 0.28s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  --animate-sheet-in-left: sheet-in-left 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-sheet-out-left: sheet-out-left 0.28s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  --animate-sheet-overlay-in: sheet-overlay-in 0.35s ease-out;
+  --animate-sheet-overlay-out: sheet-overlay-out 0.25s ease-in forwards;
+  --animate-icon-ripple: icon-ripple 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 
   @keyframes fade-in {
     from { opacity: 0; }
@@ -77,6 +84,44 @@
   @keyframes pulse-soft {
     0%, 100% { opacity: 0.55; }
     50% { opacity: 1; }
+  }
+  @keyframes sheet-in-right {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+  }
+  @keyframes sheet-out-right {
+    from { transform: translateX(0); }
+    to { transform: translateX(100%); }
+  }
+  @keyframes sheet-in-left {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(0); }
+  }
+  @keyframes sheet-out-left {
+    from { transform: translateX(0); }
+    to { transform: translateX(-100%); }
+  }
+  @keyframes sheet-overlay-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes sheet-overlay-out {
+    from { opacity: 1; }
+    to { opacity: 0; }
+  }
+  @keyframes icon-ripple {
+    0% {
+      transform: scale(0.7);
+      opacity: 0.5;
+    }
+    70% {
+      transform: scale(2.1);
+      opacity: 0;
+    }
+    100% {
+      transform: scale(2.1);
+      opacity: 0;
+    }
   }
 }
 
@@ -132,6 +177,26 @@
   .scrollbar-thin {
     scrollbar-width: thin;
     scrollbar-color: var(--color-border-strong) transparent;
+  }
+
+  .icon-ripple {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .icon-ripple::before,
+  .icon-ripple::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    border: 1px solid color-mix(in srgb, var(--color-ink-800) 45%, transparent);
+    pointer-events: none;
+    animation: var(--animate-icon-ripple);
+  }
+
+  .icon-ripple::after {
+    animation-delay: 1.2s;
   }
 }
 

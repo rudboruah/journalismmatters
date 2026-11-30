@@ -9,7 +9,8 @@ export const db = new Database(env.dbPath);
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 
-export const SUBMISSION_STATUSES = ['new', 'in_review', 'needs_info', 'accepted', 'rejected', 'published'] as const;
+/** Publishing lives on stories — nominations stop at accepted / rejected. */
+export const SUBMISSION_STATUSES = ['new', 'in_review', 'needs_info', 'accepted', 'rejected'] as const;
 export type SubmissionStatus = (typeof SUBMISSION_STATUSES)[number];
 
 export const USER_ROLES = ['admin', 'editor', 'contributor'] as const;
@@ -138,7 +139,7 @@ CREATE TABLE IF NOT EXISTS submissions (
   impact_summary TEXT NOT NULL,
   evidence_urls TEXT NOT NULL DEFAULT '[]',
   notes TEXT NOT NULL DEFAULT '',
-  status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new','in_review','needs_info','accepted','rejected','published')),
+  status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new','in_review','needs_info','accepted','rejected')),
   assigned_to INTEGER REFERENCES users(id) ON DELETE SET NULL,
   ai_status TEXT NOT NULL DEFAULT 'pending'
     CHECK (ai_status IN ('pending','ready','failed','skipped')),
@@ -241,6 +242,21 @@ function migrate(): void {
   addColumnIfMissing('submissions', 'seal_auth_note', "seal_auth_note TEXT NOT NULL DEFAULT ''");
   addColumnIfMissing('submissions', 'sealed_at', 'sealed_at TEXT');
   addColumnIfMissing('submissions', 'sealed_by', 'sealed_by INTEGER REFERENCES users(id) ON DELETE SET NULL');
+
+  // Publishing lives on stories — fold legacy nomination `published` into `accepted`.
+  if (tableColumns('submissions').has('draft_story_id') && tableColumns('stories').has('active')) {
+    db.prepare(
+      `UPDATE submissions
+       SET draft_story_id = NULL, updated_at = datetime('now')
+       WHERE draft_story_id IS NOT NULL
+         AND draft_story_id IN (SELECT id FROM stories WHERE COALESCE(active, 1) = 0)`,
+    ).run();
+  }
+  if (tableColumns('submissions').has('status')) {
+    db.prepare(
+      `UPDATE submissions SET status = 'accepted', updated_at = datetime('now') WHERE status = 'published'`,
+    ).run();
+  }
 }
 
 export const CASE_TYPES = ['impact', 'bearing_witness', 'both', 'unclear'] as const;

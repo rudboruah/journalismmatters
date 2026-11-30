@@ -1,4 +1,8 @@
 import { useId, useState, type FormEvent } from 'react'
+import { Loader2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { publicApi } from '@/lib/api'
 
 export default function NewsletterForm() {
@@ -21,29 +25,31 @@ export default function NewsletterForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-[10px]">
-      <label htmlFor={id} className="text-[15px] font-semibold">
+    <form onSubmit={onSubmit} className="flex flex-col gap-2.5">
+      <Label htmlFor={id} className="text-[15px] font-semibold text-foreground">
         Get new impact stories by email
-      </label>
-      <div className="flex flex-wrap gap-2">
-        <input
+      </Label>
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        <Input
           id={id}
           type="email"
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@example.com"
-          className="min-h-12 min-w-0 flex-[1_1_240px] rounded-[4px] border border-[#8C8C8C] bg-white px-[14px] text-[16px]"
+          className="h-12 min-w-0 flex-[1_1_240px] rounded-[4px] border-[#8C8C8C] bg-white text-[16px] shadow-none"
         />
-        <button
+        <Button
           type="submit"
           disabled={state === 'sending'}
-          className="min-h-12 cursor-pointer rounded-[4px] border-0 bg-[#1A1A1A] px-[22px] font-medium text-white disabled:opacity-60"
+          size="lg"
+          className="h-12 rounded-[4px] sm:w-auto"
         >
+          {state === 'sending' ? <Loader2 className="animate-spin" /> : null}
           {state === 'sending' ? 'Subscribing…' : 'Subscribe'}
-        </button>
+        </Button>
       </div>
-      <p role="status" className="m-0 min-h-[1.25rem] text-[14px] text-[#595959]">
+      <p role="status" className="m-0 min-h-[1.25rem] text-[14px] text-muted-foreground">
         {state === 'done' && 'Thank you. You are subscribed.'}
         {state === 'error' && <span className="text-[#B23A1E]">{message}</span>}
       </p>

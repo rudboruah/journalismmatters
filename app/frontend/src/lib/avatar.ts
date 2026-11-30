@@ -20,3 +20,8 @@ export async function fileToAvatarDataUrl(file: File, maxEdge = 512, quality = 0
   if (dataUrl.length > 1_500_000) throw new Error('Image is still too large after compression')
   return dataUrl
 }
+
+/** Wider hero images for public stories (admin upload). */
+export async function fileToStoryImageDataUrl(file: File): Promise<string> {
+  return fileToAvatarDataUrl(file, 1600, 0.84)
+}

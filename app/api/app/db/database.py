@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import shutil
 import sqlite3
+import uuid
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
@@ -14,6 +15,7 @@ _MIGRATIONS: list[tuple[str, str, str]] = [
     ("users", "active", "active INTEGER NOT NULL DEFAULT 1"),
     ("users", "avatar_url", "avatar_url TEXT NOT NULL DEFAULT ''"),
     ("users", "editorial_title", "editorial_title TEXT NOT NULL DEFAULT ''"),
+    ("submissions", "uuid", "uuid TEXT NOT NULL DEFAULT ''"),
     ("submissions", "relationship_to_story", "relationship_to_story TEXT NOT NULL DEFAULT ''"),
     ("submissions", "submitter_linkedin", "submitter_linkedin TEXT NOT NULL DEFAULT ''"),
     ("submissions", "submitter_twitter", "submitter_twitter TEXT NOT NULL DEFAULT ''"),
@@ -21,6 +23,7 @@ _MIGRATIONS: list[tuple[str, str, str]] = [
     ("submissions", "author_name", "author_name TEXT NOT NULL DEFAULT ''"),
     ("submissions", "author_linkedin", "author_linkedin TEXT NOT NULL DEFAULT ''"),
     ("submissions", "author_twitter", "author_twitter TEXT NOT NULL DEFAULT ''"),
+    ("submissions", "author_website", "author_website TEXT NOT NULL DEFAULT ''"),
     ("submissions", "claimed_case_type", "claimed_case_type TEXT NOT NULL DEFAULT 'unclear'"),
     ("submissions", "witness_summary", "witness_summary TEXT NOT NULL DEFAULT ''"),
     ("submissions", "evidence_urls", "evidence_urls TEXT NOT NULL DEFAULT '[]'"),
@@ -36,6 +39,8 @@ _MIGRATIONS: list[tuple[str, str, str]] = [
     ("submissions", "sealed_by", "sealed_by INTEGER"),
     ("submissions", "research_status", "research_status TEXT NOT NULL DEFAULT 'idle'"),
     ("submissions", "research_stage", "research_stage TEXT NOT NULL DEFAULT 'idle'"),
+    ("submissions", "draft_story_id", "draft_story_id INTEGER"),
+    ("stories", "active", "active INTEGER NOT NULL DEFAULT 1"),
 ]
 
 
@@ -102,6 +107,51 @@ def add_column_if_missing(conn: sqlite3.Connection, table: str, name: str, ddl: 
     conn.execute(f"ALTER TABLE {table} ADD COLUMN {ddl}")
 
 
+def ensure_submission_uuids(conn: sqlite3.Connection) -> None:
+    if "uuid" not in table_columns(conn, "submissions"):
+        return
+    missing = conn.execute(
+        "SELECT id FROM submissions WHERE uuid IS NULL OR trim(uuid) = ''"
+    ).fetchall()
+    for row in missing:
+        conn.execute(
+            "UPDATE submissions SET uuid = ? WHERE id = ?",
+            (str(uuid.uuid4()), row["id"]),
+        )
+    conn.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_submissions_uuid ON submissions(uuid) WHERE uuid != ''"
+    )
+
+
+def migrate_submission_published_status(conn: sqlite3.Connection) -> None:
+    """Publishing is a story concern — fold legacy nomination `published` into `accepted`."""
+    if "status" not in table_columns(conn, "submissions"):
+        return
+    # Free links to deactivated stories so Accepted nominations can draft again.
+    if "draft_story_id" in table_columns(conn, "submissions") and "active" in table_columns(
+        conn, "stories"
+    ):
+        conn.execute(
+            """
+            UPDATE submissions
+            SET draft_story_id = NULL, updated_at = datetime('now')
+            WHERE draft_story_id IS NOT NULL
+              AND draft_story_id IN (
+                SELECT id FROM stories WHERE COALESCE(active, 1) = 0
+              )
+            """
+        )
+    changed = conn.execute(
+        """
+        UPDATE submissions
+        SET status = 'accepted', updated_at = datetime('now')
+        WHERE status = 'published'
+        """
+    ).rowcount
+    if changed:
+        print(f"[migrate] Moved {changed} nomination(s) from published → accepted")
+
+
 def init_db() -> None:
     settings = get_settings()
     # Ensure DB (and optional legacy uploads) exist before creating empty avatar dirs.
@@ -113,8 +163,24 @@ def init_db() -> None:
             except sqlite3.OperationalError:
                 # Table may not exist yet on first create before script runs — ignore.
                 pass
+        try:
+            if "active" in table_columns(conn, "stories"):
+                conn.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_stories_active ON stories(active)"
+                )
+        except sqlite3.OperationalError:
+            pass
+        try:
+            ensure_submission_uuids(conn)
+        except sqlite3.OperationalError:
+            pass
+        try:
+            migrate_submission_published_status(conn)
+        except sqlite3.OperationalError:
+            pass
     settings.uploads_dir.mkdir(parents=True, exist_ok=True)
     (settings.uploads_dir / "avatars").mkdir(parents=True, exist_ok=True)
+    (settings.uploads_dir / "stories").mkdir(parents=True, exist_ok=True)
 
 
 def row_to_dict(row: sqlite3.Row | None) -> dict[str, Any] | None:

@@ -1,5 +1,6 @@
 USER_ROLES = ("admin", "editor", "contributor")
-SUBMISSION_STATUSES = ("new", "in_review", "needs_info", "accepted", "rejected", "published")
+# Publishing lives on stories — nominations stop at accepted / rejected.
+SUBMISSION_STATUSES = ("new", "in_review", "needs_info", "accepted", "rejected")
 CASE_TYPES = ("impact", "bearing_witness", "both", "unclear")
 RELATIONSHIPS = ("reporter", "editor", "outlet_staff", "reader", "subject_or_source", "other")
 FUNDING_CATEGORIES = ("public", "platform", "philanthropy", "reader", "invest", "ownership")

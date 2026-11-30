@@ -4,10 +4,12 @@ import MockImage from '@/components/site/MockImage'
 import NewsletterForm from '@/components/site/NewsletterForm'
 import PlayButton from '@/components/site/PlayButton'
 import StoryCard from '@/components/site/StoryCard'
+import StoryImage from '@/components/site/StoryImage'
 import ThemePills from '@/components/site/ThemePills'
 import { Container, Eyebrow, OutlineButton, PrimaryButton, SectionTitle, TextLink } from '@/components/site/ui'
 import { useFetch } from '@/hooks/use-fetch'
 import { publicApi } from '@/lib/api'
+import { PLACEHOLDER_IMAGES } from '@/lib/placeholders'
 
 const HOME_IMAGE = '/assets/homepage/29115da0-39f7-4b28-96b4-7507774c0696.jpg'
 
@@ -62,10 +64,10 @@ export default function HomePage() {
           <Reveal delay={0.12}>
             {lead ? (
               <Link to={`/stories/${lead.slug}`} className="flex flex-col gap-4 no-underline">
-                <img
+                <StoryImage
                   src={HOME_IMAGE}
                   alt="Collage of the villa near Potsdam where the November 2023 meeting took place"
-                  className="block aspect-[16/9] w-full bg-[#1A1A1A] object-cover"
+                  fallbackKey={lead.slug || PLACEHOLDER_IMAGES[0]}
                 />
                 <p className="m-0 text-[13px] font-semibold uppercase tracking-[0.08em] text-[#595959]">
                   Featured · {featuredOutlet} · {lead.country}
