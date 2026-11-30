@@ -70,6 +70,23 @@ export interface AccessMatrix {
   capabilities?: Record<UserRole, string[]>
 }
 
+export interface AdminPromptSummary {
+  key: string
+  category: string
+  label: string
+  description: string
+  body: string
+  updated_at: string | null
+  updated_by: number | null
+  updated_by_name: string | null
+  dirty: boolean
+  char_count: number
+}
+
+export interface AdminPromptDetail extends AdminPromptSummary {
+  file_body: string
+}
+
 export type SubmissionContentPatch = {
   submitter_name?: string
   submitter_email?: string
@@ -595,6 +612,26 @@ export const api = {
 
   resetAccessMatrix: () =>
     request<AccessMatrix>('/desk/admin/access/reset', { method: 'POST' }),
+
+  adminPrompts: (signal?: AbortSignal) =>
+    request<{ prompts: AdminPromptSummary[] }>('/desk/admin/prompts', { signal }),
+
+  adminPrompt: (key: string, signal?: AbortSignal) =>
+    request<{ prompt: AdminPromptDetail }>(`/desk/admin/prompts/${encodeURIComponent(key).replace(/%2F/g, '/')}`, {
+      signal,
+    }),
+
+  saveAdminPrompt: (key: string, body: string) =>
+    request<{ prompt: AdminPromptDetail }>(
+      `/desk/admin/prompts/${key.split('/').map(encodeURIComponent).join('/')}`,
+      { method: 'PUT', body: { body } },
+    ),
+
+  resetAdminPrompt: (key: string) =>
+    request<{ prompt: AdminPromptDetail }>(
+      `/desk/admin/prompts/${key.split('/').map(encodeURIComponent).join('/')}/reset`,
+      { method: 'POST' },
+    ),
 
   submissions: async (filters: SubmissionFilters, signal?: AbortSignal): Promise<Paged<Submission>> => {
     const res = await request<{ total: number; page: number; limit: number; submissions: Submission[] }>(

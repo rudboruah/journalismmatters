@@ -12,7 +12,7 @@ from app.core.constants import (
     EDITORIAL_SEAL_ROLES,
     USER_ROLES,
 )
-from app.core.deps import pages_for_role, public_user, require_page, require_roles
+from app.core.deps import get_current_user, pages_for_role, public_user, require_page, require_roles
 from app.core.errors import HttpError
 from app.core.security import hash_password
 from app.db.database import get_db, row_to_dict, rows_to_dicts
@@ -80,7 +80,7 @@ def access_matrix():
         "capabilities": {
             "admin": [
                 "All desk pages",
-                "Manage users & access matrix",
+                "Manage users, access matrix & LLM prompts",
                 "Revise nomination fields",
                 "Review workflow (status, assign, checklist, seal)",
                 "Run research & AI brief",
@@ -379,3 +379,59 @@ def admin_meta():
         "editorial_seal_roles": list(EDITORIAL_SEAL_ROLES),
         "pages": DESK_PAGES,
     }
+
+
+@router.get("/desk/admin/prompts")
+def admin_list_prompts():
+    from app.services.prompts import list_prompts
+
+    return {"prompts": list_prompts()}
+
+
+@router.get("/desk/admin/prompts/{prompt_key:path}")
+def admin_get_prompt(prompt_key: str):
+    from app.services.prompts import get_prompt
+
+    try:
+        return {"prompt": get_prompt(prompt_key)}
+    except LookupError:
+        raise HttpError(404, "Prompt not found") from None
+    except ValueError as err:
+        raise HttpError(400, str(err)) from err
+
+
+class PromptBody(BaseModel):
+    body: str = Field(min_length=1, max_length=200_000)
+
+
+@router.put("/desk/admin/prompts/{prompt_key:path}")
+def admin_save_prompt(
+    prompt_key: str,
+    body: PromptBody,
+    user: Annotated[dict, Depends(get_current_user)],
+):
+    from app.services.prompts import save_prompt
+
+    try:
+        prompt = save_prompt(prompt_key, body.body, user_id=int(user["id"]))
+    except LookupError:
+        raise HttpError(404, "Prompt not found") from None
+    except ValueError as err:
+        raise HttpError(400, str(err)) from err
+    return {"prompt": prompt}
+
+
+@router.post("/desk/admin/prompts/{prompt_key:path}/reset")
+def admin_reset_prompt(
+    prompt_key: str,
+    user: Annotated[dict, Depends(get_current_user)],
+):
+    from app.services.prompts import reset_prompt
+
+    try:
+        prompt = reset_prompt(prompt_key, user_id=int(user["id"]))
+    except LookupError:
+        raise HttpError(404, "Prompt not found") from None
+    except (FileNotFoundError, ValueError) as err:
+        raise HttpError(400, str(err)) from err
+    return {"prompt": prompt}

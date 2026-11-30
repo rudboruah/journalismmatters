@@ -220,3 +220,14 @@ CREATE TABLE IF NOT EXISTS journalism_roles (
   text TEXT NOT NULL,
   sort_order INTEGER NOT NULL DEFAULT 0
 );
+
+-- Live LLM prompt bodies (seeded from app/api/prompts/*.txt; admin-editable).
+CREATE TABLE IF NOT EXISTS prompts (
+  key TEXT PRIMARY KEY,
+  category TEXT NOT NULL DEFAULT '',
+  label TEXT NOT NULL DEFAULT '',
+  description TEXT NOT NULL DEFAULT '',
+  body TEXT NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_by INTEGER REFERENCES users(id)
+);

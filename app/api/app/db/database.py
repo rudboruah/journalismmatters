@@ -178,6 +178,12 @@ def init_db() -> None:
             migrate_submission_published_status(conn)
         except sqlite3.OperationalError:
             pass
+    try:
+        from app.services.prompts import ensure_prompts_seeded
+
+        ensure_prompts_seeded()
+    except Exception as err:
+        print(f"[db] prompt seed skipped: {err}")
     settings.uploads_dir.mkdir(parents=True, exist_ok=True)
     (settings.uploads_dir / "avatars").mkdir(parents=True, exist_ok=True)
     (settings.uploads_dir / "stories").mkdir(parents=True, exist_ok=True)

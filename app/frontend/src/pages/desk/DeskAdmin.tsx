@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Loader2, Pencil, Plus, RotateCcw, Shield, Trash2, UserPlus } from 'lucide-react'
+import { FileText, Loader2, Pencil, Plus, RotateCcw, Save, Shield, Trash2, UserPlus } from 'lucide-react'
 import { PageHeader } from '@/components/desk/PageHeader'
 import { useDesk } from '@/components/desk/desk-context'
 import { UserEditDialog, type UserEditValues } from '@/components/desk/UserEditDialog'
@@ -9,10 +9,12 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Textarea } from '@/components/ui/textarea'
 import { useFetch } from '@/hooks/use-fetch'
 import {
   api,
   ApiError,
+  type AdminPromptSummary,
   type AdminUser,
   type DeskPageKey,
   type UserRole,
@@ -23,6 +25,190 @@ const ROLE_LABELS: Record<UserRole, string> = {
   admin: 'Admin',
   editor: 'Editor',
   contributor: 'Contributor',
+}
+
+function PromptsTab() {
+  const promptsQuery = useFetch((s) => api.adminPrompts(s), [])
+  const prompts = promptsQuery.data?.prompts ?? []
+  const [selectedKey, setSelectedKey] = useState<string | null>(null)
+  const [draft, setDraft] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const selected = useMemo(
+    () => prompts.find((p) => p.key === selectedKey) ?? prompts[0] ?? null,
+    [prompts, selectedKey],
+  )
+
+  useEffect(() => {
+    if (!selectedKey && prompts[0]) setSelectedKey(prompts[0].key)
+  }, [prompts, selectedKey])
+
+  useEffect(() => {
+    if (selected) setDraft(selected.body)
+  }, [selected?.key, selected?.body])
+
+  const grouped = useMemo(() => {
+    const map = new Map<string, AdminPromptSummary[]>()
+    for (const p of prompts) {
+      const list = map.get(p.category) ?? []
+      list.push(p)
+      map.set(p.category, list)
+    }
+    return [...map.entries()]
+  }, [prompts])
+
+  const dirtyEditor = selected ? draft !== selected.body : false
+
+  async function save() {
+    if (!selected) return
+    setBusy(true)
+    setError(null)
+    setMessage(null)
+    try {
+      const { prompt } = await api.saveAdminPrompt(selected.key, draft)
+      setMessage('Saved. New research / AI runs will use this text.')
+      setDraft(prompt.body)
+      promptsQuery.reload()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save prompt')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function resetToFile() {
+    if (!selected) return
+    if (!window.confirm(`Reset “${selected.label}” to the on-disk default?`)) return
+    setBusy(true)
+    setError(null)
+    setMessage(null)
+    try {
+      const { prompt } = await api.resetAdminPrompt(selected.key)
+      setDraft(prompt.body)
+      setMessage('Restored from file default.')
+      promptsQuery.reload()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not reset prompt')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 font-serif text-xl font-medium">
+          <FileText className="size-4" strokeWidth={1.6} />
+          LLM prompts
+        </CardTitle>
+        <CardDescription className="mt-1.5">
+          Live copies live in SQLite so you can edit without redeploying. Files under{' '}
+          <code className="text-[12px]">app/api/prompts/</code> remain the defaults for reset and new
+          installs.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {promptsQuery.loading && !prompts.length ? (
+          <p className="text-sm text-muted-foreground">Loading prompts…</p>
+        ) : promptsQuery.error && !prompts.length ? (
+          <p className="text-sm text-destructive">{promptsQuery.error}</p>
+        ) : (
+          <div className="grid gap-6 lg:grid-cols-[minmax(14rem,18rem)_minmax(0,1fr)]">
+            <div className="space-y-4">
+              {grouped.map(([category, items]) => (
+                <div key={category}>
+                  <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                    {category}
+                  </p>
+                  <ul className="space-y-1">
+                    {items.map((p) => {
+                      const active = p.key === selected?.key
+                      return (
+                        <li key={p.key}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedKey(p.key)
+                              setMessage(null)
+                              setError(null)
+                            }}
+                            className={cn(
+                              'flex w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-left text-[13px] transition-colors',
+                              active
+                                ? 'border-ink-800 bg-ink-900 text-ink-100'
+                                : 'border-border bg-card hover:bg-muted/40',
+                            )}
+                          >
+                            <span className="truncate font-medium">{p.label}</span>
+                            {p.dirty && (
+                              <Badge
+                                variant="outline"
+                                className={cn(
+                                  'shrink-0 text-[10px]',
+                                  active && 'border-ink-100/40 text-ink-100',
+                                )}
+                              >
+                                Edited
+                              </Badge>
+                            )}
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </div>
+              ))}
+            </div>
+
+            {selected && (
+              <div className="min-w-0 space-y-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="font-serif text-lg font-medium">
+                      {selected.category} · {selected.label}
+                    </h3>
+                    {selected.dirty && <Badge variant="secondary">Differs from file</Badge>}
+                  </div>
+                  {selected.description && (
+                    <p className="mt-1 text-[13px] text-muted-foreground">{selected.description}</p>
+                  )}
+                  <p className="mt-1 font-mono text-[11px] text-muted-foreground">{selected.key}</p>
+                </div>
+
+                <Textarea
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  spellCheck={false}
+                  className="min-h-[28rem] resize-y font-mono text-[12.5px] leading-relaxed"
+                />
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button type="button" disabled={busy || !dirtyEditor} onClick={save}>
+                    {busy ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+                    Save prompt
+                  </Button>
+                  <Button type="button" variant="outline" disabled={busy} onClick={resetToFile}>
+                    <RotateCcw className="size-4" />
+                    Reset to file
+                  </Button>
+                  {selected.updated_by_name && (
+                    <p className="text-[12px] text-muted-foreground">
+                      Last saved by {selected.updated_by_name}
+                      {selected.updated_at ? ` · ${selected.updated_at}` : ''}
+                    </p>
+                  )}
+                </div>
+                {message && <p className="text-sm text-muted-foreground">{message}</p>}
+                {error && <p className="text-sm text-destructive">{error}</p>}
+              </div>
+            )}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
 }
 
 export default function DeskAdmin() {
@@ -191,14 +377,15 @@ export default function DeskAdmin() {
     <div className="space-y-8">
       <PageHeader
         eyebrow="Administration"
-        title="Users & access"
-        description="Create desk accounts, assign roles and editorial titles, update photos, and control which pages each role can open."
+        title="Users, access & prompts"
+        description="Manage desk accounts, page access, and the LLM prompts used for research, diligence, and story drafting."
       />
 
       <Tabs defaultValue="users">
         <TabsList>
           <TabsTrigger value="users">Users</TabsTrigger>
           <TabsTrigger value="access">Page access</TabsTrigger>
+          <TabsTrigger value="prompts">Prompts</TabsTrigger>
         </TabsList>
 
         <TabsContent value="users" className="mt-6 space-y-6">
@@ -389,6 +576,10 @@ export default function DeskAdmin() {
               </div>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="prompts" className="mt-6 space-y-6">
+          <PromptsTab />
         </TabsContent>
       </Tabs>
 
