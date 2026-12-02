@@ -126,6 +126,12 @@ PROMPT_CATALOG: list[dict[str, str]] = [
         "label": "Residue",
         "description": "Held claims, contested claims, and the argument left after the peel.",
     },
+    {
+        "key": "desk/nominee_questions.txt",
+        "category": "Desk email",
+        "label": "Questions to nominee",
+        "description": "Drafts the email that asks the nominee the open editor questions.",
+    },
 ]
 
 

@@ -690,6 +690,18 @@ export const api = {
       body: { note },
     }),
 
+  draftQuestionsEmail: (id: number | string) =>
+    request<{ to: string; subject: string; body: string }>(
+      `/desk/submissions/${id}/questions-email/draft`,
+      { method: 'POST' },
+    ),
+
+  sendQuestionsEmail: (id: number | string, body: { to: string; subject: string; body: string }) =>
+    request<SubmissionDetail>(`/desk/submissions/${id}/questions-email`, {
+      method: 'POST',
+      body,
+    }),
+
   draftStoryFromSubmission: (id: number | string) =>
     request<{ story: StoryDetail; submission: Submission; notes: SubmissionNote[] }>(
       `/desk/submissions/${id}/draft-story`,

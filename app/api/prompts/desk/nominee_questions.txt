@@ -1,0 +1,14 @@
+Write an email from the Journalism Matters desk to the person who nominated this story.
+Ask them, politely, to answer the open questions. Use only the name, story, and questions provided.
+Do not invent facts, deadlines, outcomes, or praise. Do not mention internal desk notes.
+Plain sentences. Put the questions as a numbered list.
+Return JSON: {"subject": "", "body": ""}
+The body is plain text, ready to send. Address them by first name when a name is given.
+Sign off as Journalism Matters.
+
+Nominee: {name}
+Story: {title}
+Outlet: {outlet}
+
+Questions:
+{questions}

@@ -750,6 +750,12 @@ class DistillationChallenge(BaseModel):
     note: str = Field(min_length=3, max_length=2000)
 
 
+class QuestionsEmail(BaseModel):
+    to: EmailStr
+    subject: str = Field(min_length=3, max_length=180)
+    body: str = Field(min_length=10, max_length=8000)
+
+
 @router.post("/desk/submissions/{submission_id}/distillation/challenge", dependencies=desk)
 def challenge_distillation(
     submission_id: str,
@@ -766,6 +772,63 @@ def challenge_distillation(
         raise HttpError(404, "Submission not found") from None
     except Exception as err:
         raise HttpError(502, f"Could not revise the residue: {err}") from err
+    return _load_submission(sid)
+
+
+def _editor_questions(row: dict[str, Any]) -> list[str]:
+    raw = row.get("ai_analysis")
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except json.JSONDecodeError:
+            raw = None
+    if not isinstance(raw, dict):
+        return []
+    questions = raw.get("questions_for_editor") or []
+    if not isinstance(questions, list):
+        return []
+    return [str(item).strip() for item in questions if str(item).strip()]
+
+
+@router.post("/desk/submissions/{submission_id}/questions-email/draft", dependencies=desk)
+def draft_questions_email_route(
+    submission_id: str,
+    user: Annotated[dict, Depends(require_roles("admin", "editor"))],
+):
+    """Draft an email that asks the nominee the open editor questions."""
+    del user
+    from app.services.nominee_email import draft_questions_email
+
+    sid = resolve_submission_pk(submission_id)
+    with get_db() as conn:
+        row = row_to_dict(conn.execute("SELECT * FROM submissions WHERE id = ?", (sid,)).fetchone())
+    if not row:
+        raise HttpError(404, "Submission not found")
+    questions = _editor_questions(row)
+    if not questions:
+        raise HttpError(400, "There are no questions to send")
+    return draft_questions_email(row, questions)
+
+
+@router.post("/desk/submissions/{submission_id}/questions-email", dependencies=desk)
+def send_questions_email_route(
+    submission_id: str,
+    body: QuestionsEmail,
+    user: Annotated[dict, Depends(require_roles("admin", "editor"))],
+):
+    """Send the edited questions email to the nominee."""
+    from app.services.nominee_email import send_questions_email
+
+    sid = resolve_submission_pk(submission_id)
+    try:
+        send_questions_email(to_email=str(body.to), subject=body.subject.strip(), body=body.body.strip())
+    except RuntimeError as err:
+        raise HttpError(502, str(err)) from err
+    with get_db() as conn:
+        conn.execute(
+            "INSERT INTO submission_notes (submission_id, user_id, body) VALUES (?, ?, ?)",
+            (sid, user["id"], f"Emailed editor questions to {body.to}."),
+        )
     return _load_submission(sid)
 
 

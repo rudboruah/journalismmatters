@@ -38,6 +38,14 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -75,6 +83,7 @@ import {
   type StoryPatch,
   type StoryStatus,
   type Submission,
+  type SubmissionDetail,
   type SubmissionNote,
   type SubmissionStatus,
   type VerificationCheck,
@@ -540,6 +549,7 @@ function IntelligencePanel({
   challengingDistillation = false,
   onDownloadPdf,
   pdfBusy = false,
+  onUpdated,
 }: {
   submission: Submission
   status: ResearchStatus
@@ -555,6 +565,7 @@ function IntelligencePanel({
   challengingDistillation?: boolean
   onDownloadPdf: () => void
   pdfBusy?: boolean
+  onUpdated: (next: SubmissionDetail) => void
 }) {
   const analysis = submission.ai_analysis as AiAnalysis | null
   const researchPending = status === 'queued' || status === 'running' || researching
@@ -577,6 +588,52 @@ function IntelligencePanel({
   const impact = analysis?.impact_signals ?? []
   const missing = analysis?.missing_evidence ?? []
   const questions = analysis?.questions_for_editor ?? []
+  const [emailOpen, setEmailOpen] = useState(false)
+  const [emailTo, setEmailTo] = useState('')
+  const [emailSubject, setEmailSubject] = useState('')
+  const [emailBody, setEmailBody] = useState('')
+  const [emailBusy, setEmailBusy] = useState<'draft' | 'send' | null>(null)
+  const [emailError, setEmailError] = useState<string | null>(null)
+  const [emailSent, setEmailSent] = useState<string | null>(null)
+
+  async function openQuestionEmail() {
+    setEmailOpen(true)
+    setEmailError(null)
+    setEmailSent(null)
+    setEmailBusy('draft')
+    try {
+      const draft = await api.draftQuestionsEmail(submission.id)
+      setEmailTo(draft.to)
+      setEmailSubject(draft.subject)
+      setEmailBody(draft.body)
+    } catch (err) {
+      setEmailError(err instanceof Error ? err.message : 'Could not draft the email')
+    } finally {
+      setEmailBusy(null)
+    }
+  }
+
+  async function sendQuestionEmail() {
+    const to = emailTo.trim()
+    const subject = emailSubject.trim()
+    const body = emailBody.trim()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to) || subject.length < 3 || body.length < 10) {
+      setEmailError('Add a recipient, a subject, and a message.')
+      return
+    }
+    setEmailError(null)
+    setEmailBusy('send')
+    try {
+      const next = await api.sendQuestionsEmail(submission.id, { to, subject, body })
+      onUpdated(next)
+      setEmailSent(to)
+      setEmailOpen(false)
+    } catch (err) {
+      setEmailError(err instanceof Error ? err.message : 'Could not send the email')
+    } finally {
+      setEmailBusy(null)
+    }
+  }
   const risks = analysis?.risk_flags ?? []
   const openSections = [
     'assessment',
@@ -773,7 +830,83 @@ function IntelligencePanel({
           </AnalysisAccordionItem>
 
           <AnalysisAccordionItem value="questions" title="Questions for editors" count={questions.length}>
-            <SignalListItems items={questions} empty="No open questions." />
+            <div className="space-y-3">
+              <SignalListItems items={questions} empty="No open questions." />
+              {canEdit && questions.length > 0 && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void openQuestionEmail()}
+                  disabled={emailBusy === 'draft'}
+                >
+                  {emailBusy === 'draft' ? <Loader2 className="size-3.5 animate-spin" /> : <Mail className="size-3.5" />}
+                  Draft email
+                </Button>
+              )}
+              {emailSent && (
+                <p className="text-[12px] text-muted-foreground">Sent to {emailSent}.</p>
+              )}
+            </div>
+            <Dialog open={emailOpen} onOpenChange={setEmailOpen}>
+              <DialogContent className="max-w-xl">
+                <DialogHeader>
+                  <DialogTitle>Draft email</DialogTitle>
+                  <DialogDescription>
+                    To the nominee, from the open questions. Edit it before sending.
+                  </DialogDescription>
+                </DialogHeader>
+                {emailBusy === 'draft' ? (
+                  <p className="flex items-center gap-2 text-[13px] text-muted-foreground">
+                    <Loader2 className="size-3.5 animate-spin" />
+                    Drafting
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="question-email-to">To</Label>
+                      <Input
+                        id="question-email-to"
+                        type="email"
+                        value={emailTo}
+                        onChange={(event) => setEmailTo(event.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="question-email-subject">Subject</Label>
+                      <Input
+                        id="question-email-subject"
+                        value={emailSubject}
+                        onChange={(event) => setEmailSubject(event.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="question-email-body">Message</Label>
+                      <Textarea
+                        id="question-email-body"
+                        value={emailBody}
+                        onChange={(event) => setEmailBody(event.target.value)}
+                        className="min-h-52 text-[13px] leading-relaxed"
+                      />
+                    </div>
+                  </div>
+                )}
+                {emailError && <p className="text-[12px] text-destructive">{emailError}</p>}
+                <DialogFooter>
+                  <Button type="button" variant="outline" onClick={() => setEmailOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={() => void sendQuestionEmail()}
+                    disabled={emailBusy !== null}
+                  >
+                    {emailBusy === 'send' ? <Loader2 className="size-3.5 animate-spin" /> : <Send className="size-3.5" />}
+                    Send
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
           </AnalysisAccordionItem>
 
           <AnalysisAccordionItem value="risks" title="Risk flags" count={risks.length}>
@@ -2188,6 +2321,7 @@ export default function DeskSubmissionDetail() {
               challengingDistillation={challengingDistillation}
               onDownloadPdf={() => void downloadBriefPdf()}
               pdfBusy={pdfBusy}
+              onUpdated={(next) => detail.mutate(() => next)}
             />
           </SheetBody>
         </SheetContent>
