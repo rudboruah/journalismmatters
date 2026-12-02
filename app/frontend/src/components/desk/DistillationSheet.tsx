@@ -319,7 +319,7 @@ export default function DistillationSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="bg-[#100e0c] text-[#f4efe6] sm:max-w-5xl [&>button]:text-[#f4efe6]/70 [&>button]:hover:bg-white/10 [&>button]:hover:text-[#f4efe6]"
+        className="border-l-0 bg-[#100e0c] text-[#f4efe6] sm:max-w-5xl [&>button]:text-[#f4efe6]/70 [&>button]:hover:bg-white/10 [&>button]:hover:text-[#f4efe6]"
       >
         <SheetHeader className="border-white/10">
           <SheetTitle className="text-[#f7f1e6]">Distillation</SheetTitle>
