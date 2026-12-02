@@ -1,0 +1,21 @@
+LAYER: House and author. Only claim a house line or a personal agenda when the notes support it.
+If they do not, say there is no evidence of one.
+
+STORY
+- Outlet: {outlet}
+- Author: {author_name}
+
+EARLIER LAYERS
+{prior_layers}
+
+DILIGENCE AND MENTIONS
+{context}
+
+Return JSON:
+{
+  "summary": "one sentence",
+  "house_line": "none evidenced, or the pattern with its source",
+  "author_stake": "none evidenced, or the stake with its source",
+  "lines": [{ "text": "", "quote": "", "confidence": "high|medium|low" }]
+}
+Do not infer a political leaning from the outlet's name alone.

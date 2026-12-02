@@ -80,10 +80,46 @@ function diligenceBlock(title: string, artifacts: ResearchArtifact[]): string {
   `
 }
 
+function residueBlock(artifacts: ResearchArtifact[]): string {
+  const residue = artifacts.find(
+    (a) => a.meta?.stage === 'distillation' && a.meta?.layer === 'residue',
+  )
+  if (!residue) return ''
+  const analysis = (residue.meta?.analysis ?? null) as {
+    held?: string[]
+    contested?: string[]
+    argument?: string
+    feeling?: string
+    summary?: string
+  } | null
+  if (residue.status !== 'ready' || !analysis) {
+    return `
+      <section class="chapter">
+        <h2>Distillation</h2>
+        <p>${escapeHtml(residue.excerpt || 'The peel did not run.')}</p>
+      </section>
+    `
+  }
+  const held = (analysis.held ?? []).map((item) => `<li>${escapeHtml(item)}</li>`).join('')
+  const contested = (analysis.contested ?? []).map((item) => `<li>${escapeHtml(item)}</li>`).join('')
+  return `
+    <section class="chapter keep">
+      <h2>Distillation</h2>
+      ${analysis.summary ? `<p>${escapeHtml(analysis.summary)}</p>` : ''}
+      ${analysis.argument ? `<p><strong>Argument.</strong> ${escapeHtml(analysis.argument)}</p>` : ''}
+      ${analysis.feeling ? `<p>Feeling: ${escapeHtml(analysis.feeling)}</p>` : ''}
+      ${held ? `<p><strong>Held</strong></p><ul>${held}</ul>` : ''}
+      ${contested ? `<p><strong>Contested</strong></p><ul>${contested}</ul>` : ''}
+    </section>
+  `
+}
+
 function sourceBlocks(
   artifacts: ResearchArtifact[],
 ): string {
-  const sourceArtifacts = artifacts.filter((a) => a.meta?.stage !== 'due_diligence')
+  const sourceArtifacts = artifacts.filter(
+    (a) => a.meta?.stage !== 'due_diligence' && a.meta?.stage !== 'distillation',
+  )
   if (!sourceArtifacts.length) return ''
   const items = sourceArtifacts
     .map((a) => {
@@ -343,6 +379,7 @@ export function buildIntelligenceBriefHtml(
 
     ${diligenceBlock('Author diligence', authorDiligence)}
     ${diligenceBlock('Nominator diligence', nominatorDiligence)}
+    ${residueBlock(artifacts)}
     ${sourceBlocks(artifacts)}
 
     <footer class="footer">

@@ -1,0 +1,19 @@
+LAYER: Emotion. Name the feeling the text asks for, and who is asking.
+
+ARTICLE
+{article_text}
+
+Separate grief or anger inside a witness quote from the same feeling in the narrator's voice or the headline.
+A charge that peaks in the headline and never returns in the reporting is worth a line.
+Say when a feeling stands in for a missing fact.
+
+Return JSON:
+{
+  "summary": "one sentence",
+  "feeling": "fear|anger|pity|disgust|pride|hope|flat",
+  "whose": "narrator|quoted|headline",
+  "where": "headline|lede|body",
+  "substitute": "empty, or the fact the feeling is replacing",
+  "lines": [{ "text": "", "quote": "", "confidence": "high|medium|low" }]
+}
+Keep lines to 4 or fewer.

@@ -1,0 +1,13 @@
+LAYER: Language. Only diction. Do not judge whether the story is true.
+
+ARTICLE
+{article_text}
+
+Look for labels, metaphors, passive voice that hides who acted, and certainty where the reporting hedges.
+
+Return JSON:
+{
+  "summary": "one sentence on how the wording steers the reader",
+  "lines": [{ "text": "what the wording does", "quote": "short quote", "confidence": "high|medium|low" }]
+}
+Keep lines to 5 or fewer. Skip neutral reporting verbs.

@@ -1,0 +1,17 @@
+LAYER: Selection. What the piece puts first, and what it never answers.
+
+ARTICLE
+{article_text}
+
+Compare claims in the headline and lede with claims that appear late.
+List questions a careful reader still cannot answer from this text alone.
+
+Return JSON:
+{
+  "summary": "one sentence",
+  "foreground": ["claim placed early"],
+  "buried": ["claim placed late"],
+  "unanswered": ["question the text never answers"],
+  "lines": [{ "text": "", "quote": "", "confidence": "high|medium|low" }]
+}
+Keep each list to 4 items.

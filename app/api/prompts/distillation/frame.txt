@@ -1,0 +1,14 @@
+LAYER: Frame. Name the story the headline and lede are telling.
+
+ARTICLE
+{article_text}
+
+Return JSON:
+{
+  "summary": "one sentence: protagonist, problem, and the implied so-what",
+  "protagonist": "",
+  "problem": "",
+  "so_what": "",
+  "lines": [{ "text": "", "quote": "", "confidence": "high|medium|low" }]
+}
+Keep lines to 4 or fewer.

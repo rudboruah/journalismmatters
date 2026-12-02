@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   ArrowLeft,
@@ -12,6 +12,7 @@ import {
   FileSearch,
   Globe,
   Info,
+  Layers,
   Loader2,
   Mail,
   Newspaper,
@@ -27,6 +28,9 @@ import { CountryFlag } from '@/components/desk/CountryFlag'
 import { useDesk } from '@/components/desk/desk-context'
 import { ErrorState } from '@/components/desk/EmptyState'
 import { StatusBadge, StatusDot } from '@/components/desk/StatusBadge'
+import { DistillationPeel } from '@/components/desk/DistillationPeel'
+
+const DistillationSheet = lazy(() => import('@/components/desk/DistillationSheet'))
 import { StoryDraftSheet } from '@/components/desk/StoryDraftSheet'
 import { SubmissionEditSheet } from '@/components/desk/SubmissionEditSheet'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
@@ -87,6 +91,7 @@ const RESEARCH_STAGE_STEPS: { key: string; label: string }[] = [
   { key: 'link_dossier', label: 'Links' },
   { key: 'mentions', label: 'Mentions' },
   { key: 'due_diligence', label: 'People' },
+  { key: 'distillation', label: 'Distill' },
   { key: 'briefing', label: 'Briefing' },
 ]
 
@@ -128,6 +133,7 @@ function stageProgressLabel(status: ResearchStatus, stage: ResearchStage | undef
   if (stage === 'link_dossier') return 'Fetching links…'
   if (stage === 'mentions') return 'Finding mentions…'
   if (stage === 'due_diligence') return 'Checking author & nominator…'
+  if (stage === 'distillation') return 'Peeling the article…'
   if (stage === 'briefing') return 'Writing briefing…'
   if (status === 'running') return 'Working…'
   return 'Ready'
@@ -530,6 +536,8 @@ function IntelligencePanel({
   analyzing,
   onRerunResearch,
   onReanalyze,
+  onChallengeDistillation,
+  challengingDistillation = false,
   onDownloadPdf,
   pdfBusy = false,
 }: {
@@ -543,6 +551,8 @@ function IntelligencePanel({
   analyzing: boolean
   onRerunResearch: () => void
   onReanalyze: () => void
+  onChallengeDistillation: (note: string) => Promise<void>
+  challengingDistillation?: boolean
   onDownloadPdf: () => void
   pdfBusy?: boolean
 }) {
@@ -553,7 +563,10 @@ function IntelligencePanel({
   const diligenceArtifacts = artifacts.filter((a) => a.meta?.stage === 'due_diligence')
   const authorDiligence = diligenceArtifacts.filter((a) => a.meta?.role === 'author')
   const nominatorDiligence = diligenceArtifacts.filter((a) => a.meta?.role === 'nominator')
-  const sourceArtifacts = artifacts.filter((a) => a.meta?.stage !== 'due_diligence')
+  const distillationArtifacts = artifacts.filter((a) => a.meta?.stage === 'distillation')
+  const sourceArtifacts = artifacts.filter(
+    (a) => a.meta?.stage !== 'due_diligence' && a.meta?.stage !== 'distillation',
+  )
   const grouped = ARTIFACT_GROUP_ORDER.map((kind) => ({
     kind,
     items: sourceArtifacts.filter((a) => a.kind === kind),
@@ -567,6 +580,7 @@ function IntelligencePanel({
   const risks = analysis?.risk_flags ?? []
   const openSections = [
     'assessment',
+    'distillation',
     ...(authorDiligence.length ? ['author-diligence'] : []),
     ...(nominatorDiligence.length ? ['nominator-diligence'] : []),
     ...(witness.length ? ['witness'] : []),
@@ -699,6 +713,15 @@ function IntelligencePanel({
                 <p className="text-[12px] text-muted-foreground">No rationale returned.</p>
               )}
             </div>
+          </AnalysisAccordionItem>
+
+          <AnalysisAccordionItem value="distillation" title="Distillation" count={distillationArtifacts.length || undefined}>
+            <DistillationPeel
+              artifacts={distillationArtifacts}
+              canEdit={canEdit}
+              challenging={challengingDistillation}
+              onChallenge={onChallengeDistillation}
+            />
           </AnalysisAccordionItem>
 
           <AnalysisAccordionItem
@@ -881,7 +904,10 @@ export default function DeskSubmissionDetail() {
   const savedTimer = useRef<number | undefined>(undefined)
   const [analyzing, setAnalyzing] = useState(false)
   const [researching, setResearching] = useState(false)
+  const [challengingDistillation, setChallengingDistillation] = useState(false)
   const [intelOpen, setIntelOpen] = useState(false)
+  const [distillOpen, setDistillOpen] = useState(false)
+  const [distillMounted, setDistillMounted] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
   const [revising, setRevising] = useState(false)
   const [reviseError, setReviseError] = useState<string | null>(null)
@@ -981,6 +1007,29 @@ export default function DeskSubmissionDetail() {
       setSaveError(err instanceof Error ? err.message : 'AI analysis failed.')
     } finally {
       setAnalyzing(false)
+    }
+  }
+
+  async function startDistillation() {
+    if (!canEdit) return
+    setDistillMounted(true)
+    setDistillOpen(true)
+    try {
+      const next = await api.runDistillation(id)
+      detail.mutate(() => next)
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'Distillation failed.')
+    }
+  }
+
+  async function challengeDistillation(note: string) {
+    setChallengingDistillation(true)
+    try {
+      const next = await api.challengeDistillation(id, note)
+      detail.mutate(() => next)
+      flashSaved()
+    } finally {
+      setChallengingDistillation(false)
     }
   }
 
@@ -1419,6 +1468,31 @@ export default function DeskSubmissionDetail() {
                     <Loader2 className="relative z-10 size-3.5 animate-spin" />
                   ) : (
                     <Brain className="relative z-10 size-3.5" />
+                  )}
+                </button>
+              </IconTip>
+              <IconTip label="Distill">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDistillMounted(true)
+                    setDistillOpen(true)
+                    const hasPeel = researchArtifacts.some(
+                      (artifact) => artifact.meta?.stage === 'distillation' && artifact.status === 'ready',
+                    )
+                    const busy =
+                      submission.research_status === 'running' &&
+                      submission.research_stage === 'distillation'
+                    if (canEdit && !hasPeel && !busy) void startDistillation()
+                  }}
+                  className="icon-ripple inline-flex size-7 items-center justify-center rounded-full text-foreground transition-colors hover:text-ink-950"
+                  aria-label="Distill"
+                >
+                  {submission.research_status === 'running' &&
+                  submission.research_stage === 'distillation' ? (
+                    <Loader2 className="relative z-10 size-3.5 animate-spin" />
+                  ) : (
+                    <Layers className="relative z-10 size-3.5" />
                   )}
                 </button>
               </IconTip>
@@ -2058,6 +2132,30 @@ export default function DeskSubmissionDetail() {
         </motion.aside>
       </div>
 
+      {distillMounted && (
+        <Suspense fallback={null}>
+          <DistillationSheet
+            open={distillOpen}
+            onOpenChange={setDistillOpen}
+            artifacts={researchArtifacts.filter((artifact) => artifact.meta?.stage === 'distillation')}
+            sourceText={String(
+              researchArtifacts.find(
+                (artifact) =>
+                  typeof artifact.meta?.article_preview === 'string' &&
+                  String(artifact.meta.article_preview).length > 40,
+              )?.meta.article_preview ||
+                researchArtifacts.find((artifact) => artifact.kind === 'original_story')?.excerpt ||
+                '',
+            )}
+            running={
+              submission.research_status === 'running' && submission.research_stage === 'distillation'
+            }
+            canRun={canEdit}
+            onRun={() => void startDistillation()}
+          />
+        </Suspense>
+      )}
+
       <Sheet open={intelOpen} onOpenChange={setIntelOpen}>
         <SheetContent side="right" className="sm:max-w-2xl">
           <SheetHeader>
@@ -2086,6 +2184,8 @@ export default function DeskSubmissionDetail() {
               analyzing={analyzing}
               onRerunResearch={() => void rerunResearch()}
               onReanalyze={() => void reanalyze()}
+              onChallengeDistillation={challengeDistillation}
+              challengingDistillation={challengingDistillation}
               onDownloadPdf={() => void downloadBriefPdf()}
               pdfBusy={pdfBusy}
             />

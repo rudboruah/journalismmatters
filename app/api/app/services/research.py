@@ -1,4 +1,4 @@
-"""Multi-stage research pipeline: link dossier → mentions → due diligence → LLM briefing."""
+"""Multi-stage research pipeline: link dossier → mentions → due diligence → distillation → LLM briefing."""
 
 from __future__ import annotations
 
@@ -288,6 +288,25 @@ def run_due_diligence_stage(conn, submission_id: int, row: dict[str, Any]) -> st
         return "failed"
 
 
+def run_distillation_stage(conn, submission_id: int, row: dict[str, Any]) -> str:
+    """Peel the original article in three waves, then leave a residue for the briefing."""
+    from app.services.distillation import run_distillation
+
+    job_id = _start_job(conn, submission_id, "distillation")
+    _set_progress(conn, submission_id, status="running", stage="distillation")
+    conn.commit()
+    try:
+        status = run_distillation(conn, submission_id, row, job_id)
+        job_status = "failed" if status == "failed" else "ready"
+        note = "" if status == "ready" else status
+        _finish_job(conn, job_id, job_status, note if note != "ready" else "")
+        return "ready" if status != "failed" else "failed"
+    except Exception as err:
+        print("[research] distillation stage failed:", err)
+        _finish_job(conn, job_id, "failed", str(err)[:500])
+        return "failed"
+
+
 def run_briefing_stage(conn, submission_id: int) -> str:
     """Stage 4 — re-run LLM analysis with research artifacts as context."""
     from app.services.submission_analysis import analyze_submission
@@ -383,6 +402,14 @@ def run_research_pipeline(submission_id: int) -> None:
         diligence_status = run_due_diligence_stage(conn, submission_id, row)
 
     with get_db() as conn:
+        row = dict(
+            conn.execute("SELECT * FROM submissions WHERE id = ?", (submission_id,)).fetchone() or {}
+        )
+        if not row:
+            return
+        distillation_status = run_distillation_stage(conn, submission_id, row)
+
+    with get_db() as conn:
         briefing_status = run_briefing_stage(conn, submission_id)
 
     final = "ready"
@@ -390,6 +417,7 @@ def run_research_pipeline(submission_id: int) -> None:
         link_status == "failed"
         and mentions_status == "failed"
         and diligence_status == "failed"
+        and distillation_status == "failed"
         and briefing_status == "failed"
     ):
         final = "failed"
@@ -404,6 +432,42 @@ def run_research_pipeline(submission_id: int) -> None:
 
     with get_db() as conn:
         _set_progress(conn, submission_id, status=final, stage="complete" if final == "ready" else "failed")
+
+
+def enqueue_distillation(submission_id: int) -> None:
+    """Run only the article peel, leaving links, mentions, and the briefing in place."""
+    with get_db() as conn:
+        conn.execute(
+            """
+            DELETE FROM research_artifacts
+            WHERE submission_id = ?
+              AND json_extract(meta_json, '$.stage') = 'distillation'
+            """,
+            (submission_id,),
+        )
+        _set_progress(conn, submission_id, status="running", stage="distillation")
+
+    def _work() -> None:
+        try:
+            with get_db() as conn:
+                row = conn.execute("SELECT * FROM submissions WHERE id = ?", (submission_id,)).fetchone()
+                if not row:
+                    return
+                status = run_distillation_stage(conn, submission_id, dict(row))
+            with get_db() as conn:
+                final = "failed" if status == "failed" else "ready"
+                _set_progress(
+                    conn,
+                    submission_id,
+                    status=final,
+                    stage="complete" if final == "ready" else "failed",
+                )
+        except Exception as err:
+            print("[research] distillation-only failed:", err)
+            with get_db() as conn:
+                _set_progress(conn, submission_id, status="failed", stage="failed")
+
+    threading.Thread(target=_work, args=(), daemon=True).start()
 
 
 def enqueue_research(submission_id: int) -> None:

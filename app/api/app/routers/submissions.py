@@ -20,7 +20,7 @@ from app.core.deps import require_auth, require_page, require_roles
 from app.core.errors import HttpError
 from app.db.database import get_db, row_to_dict, rows_to_dicts
 from app.services.email_notifications import notify_submission_received, notify_submission_status
-from app.services.research import enqueue_research
+from app.services.research import enqueue_distillation, enqueue_research
 from app.services.submission_analysis import analyze_submission
 
 router = APIRouter(tags=["submissions"])
@@ -721,9 +721,51 @@ def rerun_research(
         conn.execute("DELETE FROM research_jobs WHERE submission_id = ?", (sid,))
         conn.execute(
             "INSERT INTO submission_notes (submission_id, user_id, body) VALUES (?, ?, ?)",
-            (sid, user["id"], "Re-ran research pipeline (link dossier → mentions → briefing)."),
+            (sid, user["id"], "Re-ran research pipeline (links → mentions → people → distillation → briefing)."),
         )
     enqueue_research(sid)
+    return _load_submission(sid)
+
+
+@router.post("/desk/submissions/{submission_id}/distillation", dependencies=desk)
+def start_distillation(
+    submission_id: str,
+    user: Annotated[dict, Depends(require_roles("admin", "editor"))],
+):
+    """Peel the original article without re-running the rest of research."""
+    sid = resolve_submission_pk(submission_id)
+    with get_db() as conn:
+        row = conn.execute("SELECT research_status FROM submissions WHERE id = ?", (sid,)).fetchone()
+        if row and row["research_status"] == "running":
+            raise HttpError(409, "Research is already running on this submission")
+        conn.execute(
+            "INSERT INTO submission_notes (submission_id, user_id, body) VALUES (?, ?, ?)",
+            (sid, user["id"], "Ran article distillation."),
+        )
+    enqueue_distillation(sid)
+    return _load_submission(sid)
+
+
+class DistillationChallenge(BaseModel):
+    note: str = Field(min_length=3, max_length=2000)
+
+
+@router.post("/desk/submissions/{submission_id}/distillation/challenge", dependencies=desk)
+def challenge_distillation(
+    submission_id: str,
+    body: DistillationChallenge,
+    user: Annotated[dict, Depends(require_roles("admin", "editor"))],
+):
+    """Re-run only the residue prompt with an editor's challenge."""
+    from app.services.distillation import rerun_residue
+
+    sid = resolve_submission_pk(submission_id)
+    try:
+        rerun_residue(sid, editor_note=body.note, user_id=int(user["id"]))
+    except LookupError:
+        raise HttpError(404, "Submission not found") from None
+    except Exception as err:
+        raise HttpError(502, f"Could not revise the residue: {err}") from err
     return _load_submission(sid)
 
 

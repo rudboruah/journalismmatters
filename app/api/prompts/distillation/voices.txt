@@ -1,0 +1,16 @@
+LAYER: Voices. Who is allowed to speak.
+
+ARTICLE
+{article_text}
+
+Count named speakers, paraphrases, and people who are discussed but never quoted.
+Officials, people affected, and the outlet's own voice are different speakers.
+
+Return JSON:
+{
+  "summary": "one sentence on whose account carries the piece",
+  "quoted": ["name or role"],
+  "absent": ["who is discussed but not heard"],
+  "lines": [{ "text": "", "quote": "", "confidence": "high|medium|low" }]
+}
+Keep lists and lines short.

@@ -116,7 +116,20 @@ def _format_artifacts(artifacts: list[dict[str, Any]]) -> str:
             f"   url: {a.get('url') or '—'}\n"
             f"   excerpt: {a.get('excerpt') or '—'}"
         )
-        if meta.get("stage") == "due_diligence" and isinstance(meta.get("analysis"), dict):
+        if meta.get("stage") == "distillation" and isinstance(meta.get("analysis"), dict):
+            analysis = meta["analysis"]
+            layer = meta.get("layer") or "layer"
+            block += f"\n   distillation.{layer}: {analysis.get('summary') or '—'}"
+            if layer == "residue":
+                held = analysis.get("held") or []
+                contested = analysis.get("contested") or []
+                if held:
+                    block += f"\n   held: {'; '.join(str(x) for x in held[:6])}"
+                if contested:
+                    block += f"\n   contested: {'; '.join(str(x) for x in contested[:6])}"
+                if analysis.get("argument"):
+                    block += f"\n   argument: {analysis.get('argument')}"
+        elif meta.get("stage") == "due_diligence" and isinstance(meta.get("analysis"), dict):
             analysis = meta["analysis"]
             block += (
                 f"\n   due_diligence: role={analysis.get('subject_role') or meta.get('role')} "

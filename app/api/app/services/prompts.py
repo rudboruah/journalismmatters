@@ -72,6 +72,60 @@ PROMPT_CATALOG: list[dict[str, str]] = [
         "label": "User",
         "description": "Filled with submission + research context when drafting.",
     },
+    {
+        "key": "distillation/system.txt",
+        "category": "Distillation",
+        "label": "System",
+        "description": "Shared rules for peeling an article layer by layer.",
+    },
+    {
+        "key": "distillation/frame.txt",
+        "category": "Distillation",
+        "label": "Frame",
+        "description": "Headline and lede: protagonist, problem, and the implied so-what.",
+    },
+    {
+        "key": "distillation/language.txt",
+        "category": "Distillation",
+        "label": "Language",
+        "description": "Diction only: labels, metaphors, passive voice, false certainty.",
+    },
+    {
+        "key": "distillation/emotion.txt",
+        "category": "Distillation",
+        "label": "Emotion",
+        "description": "The feeling the text asks for, and whether a quote or the narrator is asking.",
+    },
+    {
+        "key": "distillation/voices.txt",
+        "category": "Distillation",
+        "label": "Voices",
+        "description": "Who is quoted, paraphrased, or left unheard.",
+    },
+    {
+        "key": "distillation/selection.txt",
+        "category": "Distillation",
+        "label": "Selection",
+        "description": "What leads, what is buried, and what the text never answers.",
+    },
+    {
+        "key": "distillation/house.txt",
+        "category": "Distillation",
+        "label": "House and author",
+        "description": "Outlet line and author stake, only when diligence or the text supports it.",
+    },
+    {
+        "key": "distillation/assumptions.txt",
+        "category": "Distillation",
+        "label": "Assumptions",
+        "description": "What must be true for the impact claim, plus one competing reading.",
+    },
+    {
+        "key": "distillation/residue.txt",
+        "category": "Distillation",
+        "label": "Residue",
+        "description": "Held claims, contested claims, and the argument left after the peel.",
+    },
 ]
 
 

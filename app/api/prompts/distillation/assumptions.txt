@@ -1,0 +1,16 @@
+LAYER: Assumptions. What must be true for the nomination's impact claim to hold, and one competing reading of the same facts.
+
+NOMINATION CLAIMS
+{nomination_claims}
+
+EARLIER LAYERS
+{prior_layers}
+
+Return JSON:
+{
+  "summary": "one sentence",
+  "must_be_true": ["assumption"],
+  "competing_reading": "one alternative account that also fits the text",
+  "lines": [{ "text": "", "quote": "", "confidence": "high|medium|low" }]
+}
+Keep must_be_true to 4 items. Do not invent outcomes that are not in the claims or the layers.

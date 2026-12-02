@@ -131,6 +131,7 @@ export type ResearchStage =
   | 'link_dossier'
   | 'mentions'
   | 'due_diligence'
+  | 'distillation'
   | 'briefing'
   | 'complete'
   | 'failed'
@@ -679,6 +680,15 @@ export const api = {
 
   rerunResearch: (id: number | string) =>
     request<SubmissionDetail>(`/desk/submissions/${id}/research`, { method: 'POST' }),
+
+  runDistillation: (id: number | string) =>
+    request<SubmissionDetail>(`/desk/submissions/${id}/distillation`, { method: 'POST' }),
+
+  challengeDistillation: (id: number | string, note: string) =>
+    request<SubmissionDetail>(`/desk/submissions/${id}/distillation/challenge`, {
+      method: 'POST',
+      body: { note },
+    }),
 
   draftStoryFromSubmission: (id: number | string) =>
     request<{ story: StoryDetail; submission: Submission; notes: SubmissionNote[] }>(

@@ -1,0 +1,21 @@
+LAYER: Residue. This is the last pass. You may only use the layer notes and the nomination claims.
+Drop any line that is not tied to a quote or a note. Do not write a cleaned article.
+
+NOMINATION CLAIMS
+{nomination_claims}
+
+LAYERS
+{layers_json}
+
+EDITOR CHALLENGE
+{editor_note}
+
+Return JSON:
+{
+  "held": ["claim the article text itself supports"],
+  "contested": ["claim that depends on one source, on spin, or on a missing fact"],
+  "argument": "the action or belief the piece wants, after the layers come off",
+  "feeling": "fear|anger|pity|disgust|pride|hope|flat",
+  "summary": "two sentences a desk editor can read aloud"
+}
+If the editor challenged a line, revise only that point and keep the rest stable.
