@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
+import subprocess
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any
 
 import httpx
 from bs4 import BeautifulSoup
+
+logger = logging.getLogger(__name__)
 
 from app.db.database import get_db
 from app.services.llm import chat_completion, llm_configured
@@ -109,40 +113,131 @@ def _normalize_layer(name: str, data: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _node_text(node) -> str:
+    paragraphs = []
+    for el in node.find_all(["h1", "h2", "p", "li"]):
+        text = el.get_text(" ", strip=True)
+        if len(text) < 40 and el.name == "p":
+            continue
+        if text:
+            paragraphs.append(text)
+    if not paragraphs:
+        paragraphs = [node.get_text(" ", strip=True)]
+    body = "\n\n".join(paragraphs)
+    return re.sub(r"\n{3,}", "\n\n", body).strip()
+
+
+def _html_to_article(html: str) -> str:
+    """Pick the root that actually holds the story.
+
+    Some publishers (HRW reports) put a short header in <article> and the
+    report in .report-body inside <main>. The first root with enough text wins.
+    """
+    soup = BeautifulSoup(html, "lxml")
+    for tag in soup(["script", "style", "nav", "footer", "noscript", "svg", "aside", "form"]):
+        tag.decompose()
+    roots = [
+        soup.select_one(".report-body"),
+        soup.select_one('[itemprop="articleBody"]'),
+        soup.find("article"),
+        soup.find("main"),
+        soup.body,
+    ]
+    for node in roots:
+        if node is None:
+            continue
+        body = _node_text(node)
+        if len(body) >= MIN_ARTICLE_CHARS:
+            if len(body) > MAX_ARTICLE_CHARS:
+                body = body[:MAX_ARTICLE_CHARS].rstrip() + "\n\n[Article truncated for the peel.]"
+            return body
+    return ""
+
+
+def _curl_html(url: str) -> tuple[int, str, str]:
+    """Fetch via curl. Some hosts (Pantheon) 403 Python TLS fingerprints and allow curl."""
+    try:
+        proc = subprocess.run(
+            [
+                "curl",
+                "-sS",
+                "-L",
+                "--max-time",
+                "25",
+                "--proto",
+                "=http,https",
+                "-A",
+                FETCH_HEADERS["User-Agent"],
+                "-H",
+                f"Accept: {FETCH_HEADERS['Accept']}",
+                "-H",
+                f"Accept-Language: {FETCH_HEADERS['Accept-Language']}",
+                "-w",
+                "\n%{http_code}",
+                url,
+            ],
+            capture_output=True,
+            timeout=30,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as err:
+        return 0, "", f"Could not fetch the article: {err}"
+    if proc.returncode != 0:
+        err = proc.stderr.decode("utf-8", errors="replace").strip()
+        return 0, "", f"Could not fetch the article: {err or 'curl failed'}"
+    body, _, code = proc.stdout.rpartition(b"\n")
+    try:
+        status = int((code or b"0").strip() or b"0")
+    except ValueError:
+        status = 0
+    return status, body.decode("utf-8", errors="replace"), ""
+
+
+def _fetch_html(url: str) -> tuple[str, str]:
+    """Return (html, error). On a bot block, retry with curl."""
+    blocked = 0
+    transport_err = ""
+    try:
+        with httpx.Client(timeout=25.0, follow_redirects=True, headers=FETCH_HEADERS) as client:
+            res = client.get(url)
+        if res.status_code < 400 and res.text.strip():
+            return res.text, ""
+        if res.status_code in (401, 403, 429):
+            blocked = res.status_code
+        elif res.status_code >= 400:
+            return "", f"Article fetch failed (HTTP {res.status_code}). The peel was skipped."
+    except Exception as err:
+        transport_err = str(err)
+
+    if blocked:
+        logger.info("Article fetch blocked (HTTP %s); retrying with curl", blocked)
+    status, html, curl_err = _curl_html(url)
+    if html.strip() and 0 < status < 400:
+        return html, ""
+    code = status or blocked
+    if code in (401, 403, 429):
+        return "", (
+            f"Publisher blocked the article fetch (HTTP {code}). "
+            "The peel needs the story text, so it was skipped."
+        )
+    if status >= 400:
+        return "", f"Article fetch failed (HTTP {status}). The peel was skipped."
+    if curl_err:
+        return "", curl_err
+    if transport_err:
+        return "", f"Could not fetch the article: {transport_err}"
+    return "", "Could not fetch the article. The peel was skipped."
+
+
 def fetch_article_text(url: str) -> tuple[str, str]:
     """Return (text, error). Empty text means the peel should not run."""
     target = (url or "").strip()
     if not target.startswith(("http://", "https://")):
         return "", "No original story URL to peel."
-    try:
-        with httpx.Client(timeout=25.0, follow_redirects=True, headers=FETCH_HEADERS) as client:
-            res = client.get(target)
-    except Exception as err:
-        return "", f"Could not fetch the article: {err}"
-    if res.status_code >= 400:
-        if res.status_code in (401, 403, 429):
-            return "", (
-                f"Publisher blocked the article fetch (HTTP {res.status_code}). "
-                "The peel needs the story text, so it was skipped."
-            )
-        return "", f"Article fetch failed (HTTP {res.status_code}). The peel was skipped."
-    soup = BeautifulSoup(res.text, "lxml")
-    for tag in soup(["script", "style", "nav", "footer", "noscript", "svg", "aside", "form"]):
-        tag.decompose()
-    root = soup.find("article") or soup.find("main") or soup.body or soup
-    paragraphs = []
-    for node in root.find_all(["h1", "h2", "p", "li"]):
-        text = node.get_text(" ", strip=True)
-        if len(text) < 40 and node.name == "p":
-            continue
-        if text:
-            paragraphs.append(text)
-    if not paragraphs:
-        paragraphs = [root.get_text(" ", strip=True)]
-    body = "\n\n".join(paragraphs)
-    body = re.sub(r"\n{3,}", "\n\n", body).strip()
-    if len(body) > MAX_ARTICLE_CHARS:
-        body = body[:MAX_ARTICLE_CHARS].rstrip() + "\n\n[Article truncated for the peel.]"
+    html, err = _fetch_html(target)
+    if not html:
+        return "", err
+    body = _html_to_article(html)
     if len(body) < MIN_ARTICLE_CHARS:
         return "", "Article text was too short to peel (empty page, paywall shell, or blocked fetch)."
     return body, ""
