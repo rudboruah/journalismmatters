@@ -1,230 +1,206 @@
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import Reveal, { PageIntro } from '@/components/site/Reveal'
-import MockImage from '@/components/site/MockImage'
+import Reveal from '@/components/site/Reveal'
 import NewsletterForm from '@/components/site/NewsletterForm'
-import PlayButton from '@/components/site/PlayButton'
-import StoryCard from '@/components/site/StoryCard'
 import StoryImage from '@/components/site/StoryImage'
-import ThemePills from '@/components/site/ThemePills'
-import { Container, Eyebrow, OutlineButton, PrimaryButton, SectionTitle, TextLink } from '@/components/site/ui'
+import { Container, PrimaryButton, TextLink } from '@/components/site/ui'
 import { useFetch } from '@/hooks/use-fetch'
-import { publicApi } from '@/lib/api'
-import { PLACEHOLDER_IMAGES } from '@/lib/placeholders'
+import { publicApi, type StorySummary } from '@/lib/api'
 
-const HOME_IMAGE = '/assets/homepage/29115da0-39f7-4b28-96b4-7507774c0696.jpg'
+type Feed = 'latest' | 'popular'
 
 const FEATURED_WHAT_CHANGED: Record<string, string> = {
   'potsdam-secret-meeting':
-    'Some of Germany’s largest pro-democracy protests in recent history, with more than three million people on the streets.',
+    'More than three million people joined pro-democracy protests, and a senior AfD aide who attended was ousted.',
 }
 
-/** Homepage card order matches the design screenshots. */
-const HOME_STORY_ORDER = [
-  'potsdam-secret-meeting',
-  'bickershaw-illegal-waste',
-  'poisoned-tampa-lead',
-]
+function impactLine(story: StorySummary) {
+  return FEATURED_WHAT_CHANGED[story.slug] ?? story.impact_summary
+}
+
+function metaLine(story: StorySummary) {
+  return [story.outlet?.replace(/\s*\(.*\)\s*$/, ''), story.country, story.year_label]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+function uniqueStories(stories: StorySummary[]) {
+  return stories.filter((story, index, list) => list.findIndex((item) => item.slug === story.slug) === index)
+}
+
+function LeadStory({ story }: { story: StorySummary }) {
+  return (
+    <Link to={`/stories/${story.slug}`} className="group flex flex-col gap-3 no-underline">
+      <StoryImage
+        src={story.hero_image}
+        alt={story.hero_alt}
+        fallbackKey={story.slug || story.id}
+        aspect="aspect-[16/10]"
+        className="transition duration-500 group-hover:brightness-[0.96]"
+      />
+      <p className="m-0 text-[12px] font-semibold uppercase tracking-[0.1em] text-[#B23A1E]">Impact</p>
+      <h2 className="m-0 font-serif text-[32px] font-semibold leading-[1.12] tracking-[-0.02em] group-hover:underline sm:text-[40px]">
+        {story.title}
+      </h2>
+      <p className="m-0 max-w-[40rem] text-[17px] leading-[1.55] text-[#404040]">
+        <strong className="font-semibold text-[#1A1A1A]">What changed:</strong> {impactLine(story)}
+      </p>
+      <p className="m-0 text-[14px] text-[#595959]">{metaLine(story)}</p>
+    </Link>
+  )
+}
+
+function SecondaryStory({ story }: { story: StorySummary }) {
+  return (
+    <Link to={`/stories/${story.slug}`} className="group flex flex-col gap-2.5 no-underline">
+      <StoryImage
+        src={story.hero_image}
+        alt={story.hero_alt}
+        fallbackKey={story.slug || story.id}
+        aspect="aspect-[16/10]"
+        className="transition duration-500 group-hover:brightness-[0.96]"
+      />
+      <p className="m-0 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#B23A1E]">Impact</p>
+      <h3 className="m-0 font-serif text-[22px] font-semibold leading-[1.2] group-hover:underline sm:text-[24px]">
+        {story.title}
+      </h3>
+      <p className="m-0 text-[15px] leading-[1.5] text-[#404040]">{impactLine(story)}</p>
+      <p className="m-0 text-[13px] text-[#595959]">{metaLine(story)}</p>
+    </Link>
+  )
+}
+
+function ListStory({ story }: { story: StorySummary }) {
+  return (
+    <Link
+      to={`/stories/${story.slug}`}
+      className="group grid grid-cols-[minmax(0,1fr)_7.5rem] items-start gap-4 border-t border-[#E5E5E5] py-5 no-underline sm:grid-cols-[minmax(0,1fr)_9rem] sm:gap-6"
+    >
+      <div className="flex min-w-0 flex-col gap-2">
+        <p className="m-0 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#B23A1E]">
+          {[story.country, story.year_label].filter(Boolean).join(' · ')}
+        </p>
+        <h3 className="m-0 font-serif text-[22px] font-semibold leading-[1.2] group-hover:underline sm:text-[26px]">
+          {story.title}
+        </h3>
+        <p className="m-0 text-[15px] leading-[1.5] text-[#404040]">
+          <strong className="font-semibold text-[#1A1A1A]">What changed:</strong> {impactLine(story)}
+        </p>
+      </div>
+      <StoryImage
+        src={story.hero_image}
+        alt={story.hero_alt}
+        fallbackKey={story.slug || story.id}
+        aspect="aspect-square"
+        className="size-full"
+      />
+    </Link>
+  )
+}
 
 export default function HomePage() {
-  const featured = useFetch((s) => publicApi.stories({ featured: true }, s), [])
+  const [feed, setFeed] = useState<Feed>('latest')
   const latest = useFetch((s) => publicApi.stories({ sort: 'recent' }, s), [])
-  const themes = useFetch((s) => publicApi.themes(s), [])
+  const featured = useFetch((s) => publicApi.stories({ featured: true }, s), [])
 
-  const lead = featured.data?.stories[0]
-  const latestStories = [...(latest.data?.stories ?? [])]
-    .sort((a, b) => {
-      const ai = HOME_STORY_ORDER.indexOf(a.slug)
-      const bi = HOME_STORY_ORDER.indexOf(b.slug)
-      return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi)
+  const stories = useMemo(() => {
+    const recent = uniqueStories(latest.data?.stories ?? [])
+    if (feed === 'latest') return recent
+    const featuredSlugs = new Set((featured.data?.stories ?? []).map((story) => story.slug))
+    return [...recent].sort((a, b) => {
+      const af = featuredSlugs.has(a.slug) ? 0 : 1
+      const bf = featuredSlugs.has(b.slug) ? 0 : 1
+      if (af !== bf) return af - bf
+      return 0
     })
-    .slice(0, 3)
-  const themeNames = (themes.data?.themes ?? []).map((t) => t.name)
-  const featuredOutlet = lead?.outlet?.replace(/\s*\(.*\)\s*$/, '') ?? ''
+  }, [feed, latest.data?.stories, featured.data?.stories])
+
+  const lead = stories[0]
+  const secondary = stories.slice(1, 3)
+  const more = stories.slice(3, 9)
 
   return (
     <>
-      <section>
-        <Container className="grid items-end gap-16 pb-20 pt-16 lg:grid-cols-2 lg:pt-24">
-          <PageIntro className="gap-7">
-            <Eyebrow>Bearing witness · Making a difference</Eyebrow>
-            <h1 className="m-0 font-serif text-[40px] font-normal leading-[1.05] tracking-[-0.02em] sm:text-[52px] lg:text-[60px]">
-              Why original, independent public interest journalism matters
-            </h1>
-            <p className="m-0 max-w-[560px] text-[20px] leading-[1.55] text-[#404040]">
-              Independent reporters go where others cannot, and record what the powerful would rather stay unseen. That
-              witness creates the record, and often the change: laws rewritten, officials held to account, communities
-              protected. Journalism Matters documents both, and shows what we stand to lose if this journalism
-              disappears.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <PrimaryButton to="/stories">Explore the stories</PrimaryButton>
-              <OutlineButton to="/why-it-matters">Why it matters</OutlineButton>
-            </div>
-          </PageIntro>
-          <Reveal delay={0.12}>
-            {lead ? (
-              <Link to={`/stories/${lead.slug}`} className="flex flex-col gap-4 no-underline">
-                <StoryImage
-                  src={HOME_IMAGE}
-                  alt="Collage of the villa near Potsdam where the November 2023 meeting took place"
-                  fallbackKey={lead.slug || PLACEHOLDER_IMAGES[0]}
-                />
-                <p className="m-0 text-[13px] font-semibold uppercase tracking-[0.08em] text-[#595959]">
-                  Featured · {featuredOutlet} · {lead.country}
-                </p>
-                <h2 className="m-0 font-serif text-[30px] font-semibold leading-[1.15]">{lead.title}</h2>
-                <p className="m-0 text-[16px] leading-[1.5] text-[#404040]">
-                  <strong className="font-semibold text-[#1A1A1A]">What changed:</strong>{' '}
-                  {FEATURED_WHAT_CHANGED[lead.slug] ?? lead.impact_summary}
-                </p>
-              </Link>
-            ) : (
-              <div aria-hidden className="flex flex-col gap-4">
-                <div className="aspect-[16/9] w-full bg-[#EDEBE7]" />
-                <div className="h-3 w-2/5 bg-[#EDEBE7]" />
-                <div className="h-8 w-4/5 bg-[#EDEBE7]" />
-                <div className="h-12 w-full bg-[#EDEBE7]" />
-              </div>
-            )}
-          </Reveal>
-        </Container>
-      </section>
-
-      <section className="bg-[#1A1A1A] text-white">
-        <Container className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] gap-12 py-[88px]">
-          <h2 className="m-0 font-serif text-[36px] font-normal leading-[1.1] sm:text-[44px]">
-            Independent journalism is in crisis.
-          </h2>
-          <div className="flex flex-col gap-5 text-[18px] leading-[1.6] text-[#D4D4D4]">
-            <p className="m-0">
-              The business models that sustained public interest reporting are under great strain, and local and
-              regional newsrooms are closing fastest.
-            </p>
-            <p className="m-0">
-              Every story on this site is evidence of what that journalism does for democracy. Together they make the
-              case for why it must survive.
-            </p>
-            <Link to="/why-it-matters" className="font-medium text-white underline underline-offset-2">
-              Read why it matters →
-            </Link>
-          </div>
-        </Container>
-      </section>
-
-      <Reveal>
-        <Container as="section" className="pb-10 pt-[88px]">
-          <div className="mb-8 flex flex-wrap items-baseline justify-between gap-4">
-            <SectionTitle>Latest impact stories</SectionTitle>
-            <TextLink to="/stories">View all stories →</TextLink>
-          </div>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(280px,100%),1fr))] gap-8">
-            {latestStories.map((s) => (
-              <StoryCard key={s.id} story={s} />
-            ))}
-          </div>
-        </Container>
-      </Reveal>
-
-      <Reveal>
-        <Container as="section" className="py-16">
-          <SectionTitle className="mb-8">Explore by theme</SectionTitle>
-          <ThemePills variant="link" themes={themeNames} />
-        </Container>
-      </Reveal>
-
-      <Reveal>
-        <Container as="section" className="pb-[88px] pt-6">
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] items-center gap-12">
-            <MockImage label="[Interactive world map of stories]" aspect="aspect-[16/10]" />
-            <div className="flex flex-col gap-5">
-              <SectionTitle>Journalism that mattered, everywhere</SectionTitle>
-              <p className="m-0 text-[18px] leading-[1.6] text-[#404040]">
-                From national investigations to the local paper covering the council meeting, browse impact stories by
-                country and region.
-              </p>
-              <TextLink to="/map">Open the map →</TextLink>
-            </div>
-          </div>
-        </Container>
-      </Reveal>
-
-      <Reveal>
-        <Container as="section" className="pb-[88px] pt-6">
-          <div className="mb-7 flex flex-wrap items-baseline justify-between gap-4">
-            <SectionTitle>Watch: journalism that made a difference</SectionTitle>
-            <TextLink to="/video">All videos →</TextLink>
-          </div>
-          <div className="flex flex-wrap items-center gap-10">
-            <Link
-              to="/video"
-              aria-label="Play: Why journalism matters"
-              className="relative flex aspect-[16/9] min-w-0 flex-[2_1_560px] items-center justify-center bg-[#1A1A1A] no-underline"
-            >
-              <PlayButton />
-              <span className="absolute bottom-4 left-5 text-[14px] text-[#D4D4D4]">[Introductory film · 2–3 min]</span>
-            </Link>
-            <div className="flex flex-[1_1_300px] flex-col gap-4">
-              <Eyebrow>Featured film</Eyebrow>
-              <h3 className="m-0 font-serif text-[28px] font-semibold leading-[1.2]">
-                [Why original, independent journalism matters]
-              </h3>
-              <p className="m-0 text-[17px] leading-[1.6] text-[#404040]">
-                [A short introduction to Journalism Matters: journalists, newsrooms and the people their reporting
-                helped, in their own words.]
-              </p>
-            </div>
-          </div>
-        </Container>
-      </Reveal>
-
-      <section className="bg-[#F5F4F1]">
-        <Container className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] gap-12 py-[88px]">
-          <div className="flex flex-col gap-5">
-            <Eyebrow>Sustaining journalism</Eyebrow>
-            <h2 className="m-0 font-serif text-[34px] font-normal leading-[1.12] sm:text-[40px]">
-              New ways to fund the journalism democracy depends on.
-            </h2>
-          </div>
-          <div className="flex flex-col gap-5 text-[18px] leading-[1.6] text-[#404040]">
-            <p className="m-0">
-              We bring together publishers, funders and policymakers to share what works: public, private and
-              philanthropic models, with a particular focus on local and regional journalism.
-            </p>
-            <TextLink to="/sustaining" className="text-[#1A1A1A]">
-              Explore funding models around the world →
-            </TextLink>
-          </div>
-        </Container>
-      </section>
-
-      <Container
-        as="section"
-        className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] items-end gap-12 py-[88px]"
-      >
-        <div className="flex flex-col gap-3">
-          <SectionTitle>Know a story that made a difference?</SectionTitle>
-          <p className="m-0 text-[18px] leading-[1.6] text-[#404040]">
-            Newsrooms, journalists and readers can nominate reporting that led to real change.
-          </p>
-          <div>
-            <PrimaryButton to="/submit" accent className="mt-3">
-              Submit a story
-            </PrimaryButton>
-          </div>
+      <Container as="section" className="pb-8 pt-8 sm:pt-10">
+        <div className="mb-6 flex items-baseline gap-4 border-b border-[#E5E5E5] pb-3">
+          <button
+            type="button"
+            onClick={() => setFeed('latest')}
+            className={`m-0 bg-transparent p-0 text-[15px] font-semibold ${
+              feed === 'latest'
+                ? 'underline decoration-[#B23A1E] decoration-2 underline-offset-[10px]'
+                : 'text-[#595959] hover:text-[#1A1A1A]'
+            }`}
+          >
+            Latest
+          </button>
+          <span aria-hidden className="text-[13px] text-[#BDBDBD]">
+            /
+          </span>
+          <button
+            type="button"
+            onClick={() => setFeed('popular')}
+            className={`m-0 bg-transparent p-0 text-[15px] font-semibold ${
+              feed === 'popular'
+                ? 'underline decoration-[#B23A1E] decoration-2 underline-offset-[10px]'
+                : 'text-[#595959] hover:text-[#1A1A1A]'
+            }`}
+          >
+            Most popular
+          </button>
         </div>
-        <NewsletterForm />
+
+        <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.35fr)_minmax(17rem,0.75fr)] lg:gap-12">
+          <div className="grid gap-10 md:grid-cols-[minmax(0,1.4fr)_minmax(0,0.85fr)] md:gap-8">
+            {lead ? <LeadStory story={lead} /> : <div className="aspect-[16/10] bg-[#EFEDE8]" aria-hidden />}
+            <div className="flex flex-col gap-10">
+              {secondary.map((story) => (
+                <SecondaryStory key={story.id} story={story} />
+              ))}
+            </div>
+          </div>
+
+          <aside className="flex flex-col gap-5 border-t border-[#E5E5E5] pt-6 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
+            <p className="m-0 text-[12px] font-semibold uppercase tracking-[0.12em] text-[#595959]">
+              Nominate reporting
+            </p>
+            <p className="m-0 font-serif text-[28px] font-semibold leading-[1.15]">
+              Know a story that made a difference?
+            </p>
+            <p className="m-0 text-[15px] leading-[1.55] text-[#404040]">
+              Newsrooms, journalists and readers can add cases where original reporting led to real change.
+            </p>
+            <div>
+              <PrimaryButton to="/submit" accent>
+                Submit a story
+              </PrimaryButton>
+            </div>
+            <TextLink to="/research" className="text-[#1A1A1A]">
+              Research &amp; data →
+            </TextLink>
+          </aside>
+        </div>
       </Container>
 
-      <section className="border-t border-[#E5E5E5]">
-        <Container className="flex flex-col gap-6 py-12">
-          <p className="m-0 text-[13px] font-semibold uppercase tracking-[0.12em] text-[#595959]">Supported by</p>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(160px,100%),1fr))] gap-4">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <MockImage key={i} label="[Funder logo]" aspect="h-16" tone="bg-[#F5F4F1] text-[#595959]" size="text-[13px]" />
-            ))}
-          </div>
-        </Container>
-      </section>
+      {more.length > 0 && (
+        <Reveal>
+          <Container as="section" className="pb-16 pt-4">
+            <div className="mb-2 flex items-baseline justify-between gap-4">
+              <h2 className="m-0 text-[15px] font-semibold">More impact stories</h2>
+              <TextLink to="/stories">View all →</TextLink>
+            </div>
+            <div>
+              {more.map((story) => (
+                <ListStory key={story.id} story={story} />
+              ))}
+            </div>
+          </Container>
+        </Reveal>
+      )}
+
+      <Container as="section" className="border-t border-[#E5E5E5] py-14">
+        <NewsletterForm />
+      </Container>
     </>
   )
 }

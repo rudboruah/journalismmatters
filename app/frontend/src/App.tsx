@@ -9,16 +9,14 @@ import DeskOverview from '@/pages/desk/DeskOverview'
 import DeskStories from '@/pages/desk/DeskStories'
 import DeskSubmissionDetail from '@/pages/desk/DeskSubmissionDetail'
 import DeskSubmissions from '@/pages/desk/DeskSubmissions'
-import AboutPage from '@/pages/site/AboutPage'
 import HomePage from '@/pages/site/HomePage'
 import ImpactStoriesPage from '@/pages/site/ImpactStoriesPage'
+import ManifestoPage from '@/pages/site/ManifestoPage'
 import MapPage from '@/pages/site/MapPage'
 import ResearchDataPage from '@/pages/site/ResearchDataPage'
 import StoryPage from '@/pages/site/StoryPage'
 import SubmitPage from '@/pages/site/SubmitPage'
-import SustainingPage from '@/pages/site/SustainingPage'
 import VideoPage from '@/pages/site/VideoPage'
-import WhyItMattersPage from '@/pages/site/WhyItMattersPage'
 
 export default function App() {
   return (
@@ -29,10 +27,11 @@ export default function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/stories" element={<ImpactStoriesPage />} />
           <Route path="/stories/:slug" element={<StoryPage />} />
-          <Route path="/why-it-matters" element={<WhyItMattersPage />} />
-          <Route path="/sustaining" element={<SustainingPage />} />
+          <Route path="/manifesto" element={<ManifestoPage />} />
+          <Route path="/why-it-matters" element={<Navigate to="/manifesto#why-it-matters" replace />} />
+          <Route path="/sustaining" element={<Navigate to="/manifesto#sustaining" replace />} />
+          <Route path="/about" element={<Navigate to="/manifesto#about" replace />} />
           <Route path="/research" element={<ResearchDataPage />} />
-          <Route path="/about" element={<AboutPage />} />
           <Route path="/video" element={<VideoPage />} />
           <Route path="/map" element={<MapPage />} />
           <Route path="/submit" element={<SubmitPage />} />

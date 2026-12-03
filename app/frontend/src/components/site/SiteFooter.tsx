@@ -16,16 +16,16 @@ export default function SiteFooter() {
         </div>
         <nav aria-label="Explore" className="flex flex-col gap-1">
           <Link to="/stories" className={linkCls}>Impact Stories</Link>
-          <Link to="/stories" className={linkCls}>Themes</Link>
           <Link to="/map" className={linkCls}>Map</Link>
+          <Link to="/manifesto" className={linkCls}>Manifesto</Link>
           <Link to="/research" className={linkCls}>Research &amp; Data</Link>
           <Link to="/sustaining" className={linkCls}>Sustaining Journalism</Link>
         </nav>
         <nav aria-label="Organisation" className="flex flex-col gap-1">
-          <Link to="/about" className={linkCls}>About &amp; governance</Link>
-          <Link to="/about#board" className={linkCls}>Board</Link>
-          <Link to="/sustaining" className={linkCls}>Support us</Link>
-          <Link to="/about#contact" className={linkCls}>Contact</Link>
+          <Link to="/manifesto#about" className={linkCls}>About &amp; governance</Link>
+          <Link to="/manifesto#board" className={linkCls}>Board</Link>
+          <Link to="/manifesto#sustaining" className={linkCls}>Support us</Link>
+          <Link to="/manifesto#contact" className={linkCls}>Contact</Link>
         </nav>
         <nav aria-label="Legal" className="flex flex-col gap-1">
           <a href="#" className={linkCls}>Privacy</a>
