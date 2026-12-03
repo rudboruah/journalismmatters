@@ -18,6 +18,7 @@ export default function SiteFooter() {
           <Link to="/stories" className={linkCls}>Impact Stories</Link>
           <Link to="/stories" className={linkCls}>Themes</Link>
           <Link to="/map" className={linkCls}>Map</Link>
+          <Link to="/research" className={linkCls}>Research &amp; Data</Link>
           <Link to="/sustaining" className={linkCls}>Sustaining Journalism</Link>
         </nav>
         <nav aria-label="Organisation" className="flex flex-col gap-1">

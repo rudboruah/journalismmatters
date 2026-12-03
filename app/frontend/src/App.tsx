@@ -13,6 +13,7 @@ import AboutPage from '@/pages/site/AboutPage'
 import HomePage from '@/pages/site/HomePage'
 import ImpactStoriesPage from '@/pages/site/ImpactStoriesPage'
 import MapPage from '@/pages/site/MapPage'
+import ResearchDataPage from '@/pages/site/ResearchDataPage'
 import StoryPage from '@/pages/site/StoryPage'
 import SubmitPage from '@/pages/site/SubmitPage'
 import SustainingPage from '@/pages/site/SustainingPage'
@@ -30,6 +31,7 @@ export default function App() {
           <Route path="/stories/:slug" element={<StoryPage />} />
           <Route path="/why-it-matters" element={<WhyItMattersPage />} />
           <Route path="/sustaining" element={<SustainingPage />} />
+          <Route path="/research" element={<ResearchDataPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/video" element={<VideoPage />} />
           <Route path="/map" element={<MapPage />} />

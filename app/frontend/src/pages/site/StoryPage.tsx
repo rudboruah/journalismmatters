@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router-dom'
+import ImpactJourneyTimeline from '@/components/site/ImpactJourneyTimeline'
 import StoryCard from '@/components/site/StoryCard'
 import StoryImage from '@/components/site/StoryImage'
 import { Container, ErrorLine, LoadingLine, OutlineButton, TextLink } from '@/components/site/ui'
@@ -96,6 +97,8 @@ export default function StoryPage() {
                 ))}
               </section>
             )}
+
+            <ImpactJourneyTimeline slug={story.slug} />
 
             {story.what_changed.length > 0 && (
               <section className="flex flex-col gap-4 bg-[#F5F4F1] p-6 sm:p-8">

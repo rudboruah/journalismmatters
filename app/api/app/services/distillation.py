@@ -154,6 +154,28 @@ def _html_to_article(html: str) -> str:
     return ""
 
 
+def _impersonate_html(url: str) -> tuple[int, str, str]:
+    """Fetch with a browser TLS fingerprint. Fastly (the Guardian) 403s curl and httpx."""
+    try:
+        from curl_cffi import requests as curl_requests
+    except ImportError:
+        return 0, "", ""
+    try:
+        res = curl_requests.get(
+            url,
+            impersonate="chrome",
+            timeout=25,
+            allow_redirects=True,
+            headers={
+                "Accept": FETCH_HEADERS["Accept"],
+                "Accept-Language": FETCH_HEADERS["Accept-Language"],
+            },
+        )
+    except Exception as err:
+        return 0, "", f"Could not fetch the article: {err}"
+    return int(res.status_code), res.text or "", ""
+
+
 def _curl_html(url: str) -> tuple[int, str, str]:
     """Fetch via curl. Some hosts (Pantheon) 403 Python TLS fingerprints and allow curl."""
     try:
@@ -194,7 +216,7 @@ def _curl_html(url: str) -> tuple[int, str, str]:
 
 
 def _fetch_html(url: str) -> tuple[str, str]:
-    """Return (html, error). On a bot block, retry with curl."""
+    """Return (html, error). On a bot block, retry with a browser client, then curl."""
     blocked = 0
     transport_err = ""
     try:
@@ -209,8 +231,14 @@ def _fetch_html(url: str) -> tuple[str, str]:
     except Exception as err:
         transport_err = str(err)
 
-    if blocked:
-        logger.info("Article fetch blocked (HTTP %s); retrying with curl", blocked)
+    if blocked or transport_err:
+        logger.info("Article fetch blocked or failed (%s); retrying with a browser client", blocked or transport_err)
+    status, html, imp_err = _impersonate_html(url)
+    if html.strip() and 0 < status < 400:
+        return html, ""
+    if status in (401, 403, 429):
+        blocked = status
+
     status, html, curl_err = _curl_html(url)
     if html.strip() and 0 < status < 400:
         return html, ""
@@ -222,6 +250,8 @@ def _fetch_html(url: str) -> tuple[str, str]:
         )
     if status >= 400:
         return "", f"Article fetch failed (HTTP {status}). The peel was skipped."
+    if imp_err:
+        return "", imp_err
     if curl_err:
         return "", curl_err
     if transport_err:
@@ -450,7 +480,7 @@ def run_distillation(
         _insert_artifact(conn, submission_id, job_id, _artifact("residue", layers["residue"], story_url=story_url))
         return "ready"
 
-    preview = article[:4500]
+    preview = article
     for name in (*WAVE_1, *WAVE_2, "residue"):
         art = _artifact(name, layers.get(name, "Missing layer."), story_url=story_url)
         if name == "frame" and isinstance(art.get("meta"), dict):

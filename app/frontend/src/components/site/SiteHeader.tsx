@@ -15,10 +15,10 @@ import { Container } from './ui'
 
 const NAV: { label: string; to: string }[] = [
   { label: 'Impact Stories', to: '/stories' },
-  { label: 'Themes', to: '/stories' },
   { label: 'Map', to: '/map' },
   { label: 'Video', to: '/video' },
   { label: 'Why It Matters', to: '/why-it-matters' },
+  { label: 'Research & Data', to: '/research' },
   { label: 'Sustaining Journalism', to: '/sustaining' },
   { label: 'About', to: '/about' },
 ]

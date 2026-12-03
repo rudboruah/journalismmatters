@@ -96,24 +96,6 @@ function findSpan(tokens: Token[], needle: string[]): number {
   return -1
 }
 
-function significantWords(text: string): Set<string> {
-  return new Set(
-    text
-      .split(/\s+/)
-      .map(bare)
-      .filter((word) => word.length > 3),
-  )
-}
-
-function tooSimilar(a: string, b: string): boolean {
-  const left = significantWords(a)
-  const right = significantWords(b)
-  if (!left.size || !right.size) return false
-  let shared = 0
-  for (const word of left) if (right.has(word)) shared += 1
-  return shared / Math.min(left.size, right.size) > 0.72
-}
-
 function stripCredit(sentence: string): string {
   return sentence.replace(/^.{0,90}?\b(?:Media|Image|Photo\\?:)\s+(?=[A-Z])/, '').trim()
 }
@@ -123,29 +105,7 @@ function articleSentences(source: string): string[] {
     .split(/\n+/)
     .flatMap((block) => block.split(/(?<=[.!?])\s+/))
     .map((sentence) => stripCredit(sentence.replace(/\s+/g, ' ').trim()))
-    .filter((sentence) => sentence.length > 28 && !/image:|photo\\?/i.test(sentence) && !/[/\\]/.test(sentence.slice(0, 24)))
-}
-
-function selectSentences(source: string, quotes: string[]): string[] {
-  const raw = articleSentences(source)
-  const chosen: string[] = []
-  const push = (sentence: string) => {
-    if (!sentence || chosen.length >= 9 || chosen.join(' ').length > 1500) return
-    if (chosen.some((item) => tooSimilar(item, sentence))) return
-    chosen.push(sentence)
-  }
-  if (raw.length) {
-    raw.slice(0, 2).forEach(push)
-    for (const sentence of raw) {
-      const hit = quotes.some(
-        (quote) => quote.length > 12 && sentence.toLowerCase().includes(quote.slice(0, 24).toLowerCase()),
-      )
-      if (hit) push(sentence)
-    }
-  } else if (source.trim().length < 500) {
-    quotes.forEach(push)
-  }
-  return chosen
+    .filter((sentence) => sentence.length > 0 && !/^image:|^photo\b/i.test(sentence))
 }
 
 function buildScene(source: string, artifacts: ResearchArtifact[]) {
@@ -163,10 +123,7 @@ function buildScene(source: string, artifacts: ResearchArtifact[]) {
       quotes,
     }
   })
-  const pieces = selectSentences(
-    source,
-    prepared.flatMap((layer) => layer.quotes),
-  )
+  const pieces = articleSentences(source)
   const tokens: Token[] = []
   pieces.forEach((sentence, sentenceIndex) => {
     sentence.split(/\s+/).forEach((word) => {
@@ -230,6 +187,26 @@ function buildScene(source: string, artifacts: ResearchArtifact[]) {
   return { tokens, layers, residue, stages }
 }
 
+function sentenceParts(tokens: Token[]) {
+  const parts: Array<{ kind: 'still'; key: string; text: string } | { kind: 'move'; token: Token }> = []
+  let still: Token[] = []
+  const flush = () => {
+    if (!still.length) return
+    parts.push({ kind: 'still', key: still[0].id, text: still.map((token) => token.text).join(' ') })
+    still = []
+  }
+  for (const token of tokens) {
+    if (token.layer) {
+      flush()
+      parts.push({ kind: 'move', token })
+    } else {
+      still.push(token)
+    }
+  }
+  flush()
+  return parts
+}
+
 function Word({ token, hot }: { token: Token; hot: boolean }) {
   return (
     <motion.span
@@ -290,6 +267,12 @@ export default function DistillationSheet({
   }, [signature, open])
 
   useEffect(() => {
+    if (!open || !marking) return
+    const node = document.querySelector(`[data-peel-mark="${marking}"]`)
+    node?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [open, marking, play])
+
+  useEffect(() => {
     if (!open || running || scene.stages.length < 2) return
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (reduced) {
@@ -344,8 +327,8 @@ export default function DistillationSheet({
           )}
           {!running && scene.tokens.length > 0 && (
             <LayoutGroup id={`distill-${play}`}>
-              <div className="grid flex-1 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_17rem]">
-                <div className="min-h-[320px]">
+              <div className="grid min-h-0 flex-1 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_17rem]">
+                <div className="max-h-[calc(100dvh-11rem)] min-h-[320px] overflow-y-auto pr-2">
                   <AnimatePresence mode="wait">
                     {!showingCore ? (
                       <motion.div
@@ -355,18 +338,26 @@ export default function DistillationSheet({
                         className="font-serif text-[1.35rem] leading-relaxed text-[#f4efe6]"
                       >
                         {sentences.map((sentence) => {
-                          const line = scene.tokens
-                            .filter((token) => token.sentence === sentence)
-                            .map((token) => token.text)
-                            .join(' ')
+                          const lineTokens = visibleTokens.filter((token) => token.sentence === sentence)
+                          const line = lineTokens.map((token) => token.text).join(' ')
                           const title = sentence === 0 && !/[.!?]$/.test(line)
+                          const marked = lineTokens.some((token) => token.layer && token.layer === marking)
                           return (
-                            <p key={sentence} className={title ? 'mb-5 text-[1.7rem] leading-snug' : 'mb-4'}>
-                              {visibleTokens
-                                .filter((token) => token.sentence === sentence)
-                                .map((token) => (
-                                  <Word key={token.id} token={token} hot={marking === token.layer} />
-                                ))}
+                            <p
+                              key={sentence}
+                              data-peel-mark={marked ? marking : undefined}
+                              className={title ? 'mb-5 text-[1.7rem] leading-snug' : 'mb-4'}
+                            >
+                              {sentenceParts(lineTokens).map((part, index, parts) =>
+                                part.kind === 'still' ? (
+                                  <span key={part.key}>
+                                    {part.text}
+                                    {index < parts.length - 1 ? ' ' : ''}
+                                  </span>
+                                ) : (
+                                  <Word key={part.token.id} token={part.token} hot={marking === part.token.layer} />
+                                ),
+                              )}
                             </p>
                           )
                         })}
@@ -415,7 +406,7 @@ export default function DistillationSheet({
                     )}
                   </AnimatePresence>
                 </div>
-                <aside className="space-y-3 lg:pt-1">
+                <aside className="max-h-[calc(100dvh-11rem)] space-y-3 overflow-y-auto lg:sticky lg:top-0 lg:pt-1">
                   <p className="text-[10px] uppercase tracking-[0.2em] text-[#f4efe6]/40">Lifted off</p>
                   {scene.layers.every((layer) => !lifted.has(layer.id) && marking !== layer.id) && (
                     <p className="text-[13px] leading-relaxed text-[#f4efe6]/35">
